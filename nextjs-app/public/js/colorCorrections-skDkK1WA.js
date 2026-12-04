@@ -1,0 +1,2 @@
+var e=[`reds`,`yellows`,`greens`,`cyans`,`blues`,`magentas`,`whites`,`neutrals`,`blacks`],t=e.length;function n(){return{h:0,s:0,l:0}}function r(){let t={enabled:!1,amount:0};for(let r of e)t[r]=n();return t}function i(e){return!e?.enabled||!a(e)?0:Math.min(1,Math.max(0,e.amount))}function a(t){return t?e.some(e=>{let n=t[e];return n.h!==0||n.s!==0||n.l!==0}):!1}function o(t,n){for(let r=0;r<e.length;r++){let i=n?.[e[r]];t[r]?.set((i?.h??0)/360,i?.s??0,i?.l??0)}}export{r as a,n as i,t as n,o,i as r,e as t};
+//# sourceMappingURL=colorCorrections-skDkK1WA.js.map

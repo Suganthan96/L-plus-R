@@ -1,0 +1,2 @@
+import{so as e}from"./three.core-DVcoLpfz.js";var t=new WeakMap;function n(n){let r=t.get(n);return r||t.set(n,r=new e(1,1)),r}function r(e,t,r,i,a){let o=n(e),s=e.getRenderTarget(),c=!!e.extensions?.get?.(`KHR_parallel_shader_compile`);e.setRenderTarget(o);try{return!a?.waitForReady&&c&&typeof e.compile==`function`?(e.compile(t,r,i),Promise.resolve(t)):e.compileAsync(t,r,i)}finally{e.setRenderTarget(s)}}function i(e){let n=t.get(e);n&&(t.delete(e),n.dispose())}export{i as n,n as r,r as t};
+//# sourceMappingURL=compileOffscreen-CAKaybtp.js.map
