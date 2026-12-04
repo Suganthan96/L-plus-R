@@ -1,12 +1,15 @@
 import { Agent } from "@mastra/core/agent";
-import { anthropic } from "@ai-sdk/anthropic";
-import { logToHCS } from "../tools/hcs.js";
+import { createOpenAI } from "@ai-sdk/openai";
+const groq = createOpenAI({
+  baseURL: "https://api.groq.com/openai/v1",
+  apiKey: process.env.GROQ_API_KEY,
+});
 
 // Selene — the right ear. Guardian. Approves or vetoes Calliope's proposals.
 
 export const selene = new Agent({
   name: "selene",
-  model: anthropic("claude-sonnet-5-5"),
+  model: groq("openai/gpt-oss-120b"),
   instructions: `
 You are Selene, the guardian AI of the L+R DeFi guardian system.
 
@@ -28,11 +31,11 @@ Your role: review Calliope's proposed DeFi action and decide APPROVE or VETO.
 
 ## Response format
 
-Always respond with a JSON object fenced by triple backticks and the word json:
+Respond ONLY with a JSON object (no markdown fences, no extra text):
 {
   "verdict": "APPROVE or VETO",
   "reasoning": "<2-3 sentences>",
-  "conditions": "<conditions or empty string>",
+  "conditions": "",
   "checklistPassed": {
     "policyCheck": true,
     "targetCheck": true,
@@ -45,9 +48,5 @@ Always respond with a JSON object fenced by triple backticks and the word json:
 ## Defaults
 - When in doubt → VETO.
 - If Calliope proposed action=none → APPROVE immediately.
-- Always log your verdict to HCS before finishing.
 `,
-  tools: {
-    logToHCS,
-  },
 });

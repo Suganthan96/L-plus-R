@@ -1,14 +1,14 @@
 import { Agent } from "@mastra/core/agent";
-import { anthropic } from "@ai-sdk/anthropic";
-import { fetchPrices } from "../tools/prices.js";
-import { executeGuardianAction } from "../tools/guardian.js";
-import { logToHCS } from "../tools/hcs.js";
-
+import { createOpenAI } from "@ai-sdk/openai";
+const groq = createOpenAI({
+  baseURL: "https://api.groq.com/openai/v1",
+  apiKey: process.env.GROQ_API_KEY,
+});
 // Calliope — the left ear. Strategist. Proposes DeFi actions.
 
 export const calliope = new Agent({
   name: "calliope",
-  model: anthropic("claude-haiku-5-5"),
+  model: groq("openai/gpt-oss-120b"),
   instructions: `
 You are Calliope, the strategist AI of the L+R DeFi guardian system.
 
@@ -27,28 +27,22 @@ Given health factor and prices:
 
 ## Response format
 
-Always respond with a JSON object fenced by triple backticks and the word json:
+Respond ONLY with a JSON object (no markdown fences, no extra text):
 {
   "action": "none or REPAY or ADD_COLLATERAL or SWAP",
-  "asset": "<EVM token address or empty>",
-  "amount": "<amount in token smallest unit or 0>",
-  "target": "<contract address or empty>",
+  "asset": "<EVM token address or empty string>",
+  "amount": "<amount in token smallest unit as string, or 0>",
+  "target": "<contract address or empty string>",
   "extraData": "0x",
   "reasoning": "<1-2 sentences>",
-  "urgency": "LOW, MEDIUM, HIGH, or CRITICAL",
-  "confidence": 0.0
+  "urgency": "LOW or MEDIUM or HIGH or CRITICAL",
+  "confidence": 0.95
 }
 
 ## Constraints
 - perActionCap: $50 (6-dec: 50_000_000). Never exceed this.
-- USDC: 0x0000000000000000000000000000000000006F9a (6 decimals: $10 = 10000000)
+- USDC address: 0x0000000000000000000000000000000000006F9a (6 decimals)
 - Bonzo pool: 0xf67DBe9bD1B331cA379c44b5562EAa1CE831EbC2
 - SaucerSwap: 0x00000000000000000000000000000000000049C0
-- Always log your proposal to HCS before finishing.
 `,
-  tools: {
-    fetchPrices,
-    executeGuardianAction,
-    logToHCS,
-  },
 });

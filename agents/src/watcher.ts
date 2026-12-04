@@ -22,8 +22,8 @@ if (!OWNER_ADDRESS) {
   process.exit(1);
 }
 
-if (!process.env.ANTHROPIC_API_KEY) {
-  console.error("ANTHROPIC_API_KEY not set");
+if (!process.env.GROQ_API_KEY) {
+  console.error("GROQ_API_KEY not set");
   process.exit(1);
 }
 

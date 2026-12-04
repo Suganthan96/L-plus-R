@@ -14,7 +14,7 @@ export const logToHCS = createTool({
   inputSchema: z.object({
     level:   z.enum(["INFO", "WARN", "ACTION", "VETO", "ERROR"]),
     event:   z.string(),
-    details: z.record(z.unknown()),
+    details: z.string().describe("JSON-encoded extra data"),
   }),
   outputSchema: z.object({
     sequenceNumber: z.number().optional(),
@@ -35,7 +35,8 @@ export const logToHCS = createTool({
     const privateKey = PrivateKey.fromStringECDSA(process.env.HEDERA_PRIVATE_KEY!);
     const hclient    = Client.forTestnet().setOperator(accountId, privateKey);
 
-    const payload = JSON.stringify({ ts: new Date().toISOString(), level, event, ...details });
+    const extra   = (() => { try { return JSON.parse(details); } catch { return { raw: details }; } })();
+    const payload = JSON.stringify({ ts: new Date().toISOString(), level, event, ...extra });
     const chunks  = chunk(payload);
     let lastSeq   = 0;
 

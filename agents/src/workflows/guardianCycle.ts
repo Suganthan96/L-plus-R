@@ -88,10 +88,13 @@ Analyse and propose one protective action if needed.
 `.trim();
 
     const response = await agent.generate(prompt, { maxSteps: 3 });
-    const match = response.text.match(/```json\n([\s\S]+?)\n```/);
-    if (!match) throw new Error(`Calliope bad response:\n${response.text}`);
+    const raw = response.text.trim();
+    const jsonStr = raw.match(/```json\n([\s\S]+?)\n```/)?.[1] ?? raw;
+    let parsed: unknown;
+    try { parsed = JSON.parse(jsonStr); }
+    catch { throw new Error(`Calliope bad JSON:\n${raw}`); }
 
-    return { proposal: ProposalSchema.parse(JSON.parse(match[1])), position, prices };
+    return { proposal: ProposalSchema.parse(parsed), position, prices };
   },
 }));
 
@@ -126,10 +129,13 @@ HBAR/USD: $${prices.hbarUsd.toFixed(4)}
 `.trim();
 
     const response = await agent.generate(prompt, { maxSteps: 2 });
-    const match    = response.text.match(/```json\n([\s\S]+?)\n```/);
-    if (!match) throw new Error(`Selene bad response:\n${response.text}`);
+    const raw2 = response.text.trim();
+    const jsonStr2 = raw2.match(/```json\n([\s\S]+?)\n```/)?.[1] ?? raw2;
+    let parsed2: unknown;
+    try { parsed2 = JSON.parse(jsonStr2); }
+    catch { throw new Error(`Selene bad JSON:\n${raw2}`); }
 
-    return { proposal, verdict: VerdictSchema.parse(JSON.parse(match[1])) };
+    return { proposal, verdict: VerdictSchema.parse(parsed2) };
   },
 }));
 
@@ -148,7 +154,7 @@ const executeStep = createStep(createTool({
         context: {
           level:   verdict.verdict === "VETO" ? "VETO" : "INFO",
           event:   "CYCLE_NO_ACTION",
-          details: { reason: verdict.reasoning, verdict: verdict.verdict, action: proposal.action },
+          details: JSON.stringify({ reason: verdict.reasoning, verdict: verdict.verdict, action: proposal.action }),
         },
         runtimeContext: ctx.runtimeContext,
       });
@@ -176,7 +182,7 @@ const executeStep = createStep(createTool({
       context: {
         level:   result.success ? "ACTION" : "ERROR",
         event:   result.success ? "GUARDIAN_EXECUTE_SUCCESS" : "GUARDIAN_EXECUTE_FAILED",
-        details: { txHash: result.txHash, gasUsed: result.gasUsed, error: result.errorMsg, proposal, verdict },
+        details: JSON.stringify({ txHash: result.txHash, gasUsed: result.gasUsed, error: result.errorMsg, proposal, verdict }),
       },
       runtimeContext: ctx.runtimeContext,
     });
