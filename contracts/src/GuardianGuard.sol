@@ -325,6 +325,20 @@ contract GuardianGuard {
         emit CalliopeUpdated(_calliope);
     }
 
+    // HTS precompile — associate HTS tokens with this contract so it can hold them.
+    // Must be called once per token before any transfer of that token to this address.
+    // address(this) is the account being associated (HTS accepts caller-contract self-association).
+    address internal constant HTS_PRECOMPILE = 0x0000000000000000000000000000000000000167;
+
+    function associateToken(address token) external onlyOwner {
+        (bool success, bytes memory result) = HTS_PRECOMPILE.call(
+            abi.encodeWithSignature("associateToken(address,address)", address(this), token)
+        );
+        int32 code = success ? abi.decode(result, (int32)) : int32(0);
+        // 22 = SUCCESS, 167 = TOKEN_ALREADY_ASSOCIATED_TO_ACCOUNT (both are OK)
+        require(success && (code == 22 || code == 167), "HTS association failed");
+    }
+
     // ─── Internal helpers ────────────────────────────────────────────────────
 
     function _dispatch(
