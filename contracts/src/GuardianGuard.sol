@@ -57,8 +57,8 @@ contract GuardianGuard {
         uint256    amount;
         address    target;
         bytes      extraData;
-        uint256    executeAfter;    // unix timestamp
-        uint256    scheduleId;      // Schedule Service ID (for cancellation)
+        uint256    executeAfter;       // absolute unix timestamp
+        address    scheduleAddress;    // address returned by scheduleCall (for deleteSchedule)
         bool       executed;
         bool       cancelled;
     }
@@ -118,7 +118,7 @@ contract GuardianGuard {
         bytes32         decisionHash
     );
 
-    event ProposalCreated(uint256 indexed proposalId, uint256 executeAfter, uint256 scheduleId);
+    event ProposalCreated(uint256 indexed proposalId, uint256 executeAfter, address scheduleAddress);
     event ProposalCancelled(uint256 indexed proposalId);
     event ProposalExecuted(uint256 indexed proposalId);
 
@@ -227,28 +227,29 @@ contract GuardianGuard {
         proposalId = ++proposalCount;
         uint256 execAt = block.timestamp + 60;
 
-        // Schedule the runTimed callback via the Hedera Schedule Service
+        // Schedule the runTimed callback via the Hedera Schedule Service (HIP-1215).
+        // expirySecond is an ABSOLUTE timestamp; gasLimit 300_000 covers a Bonzo repay.
         bytes memory callData = abi.encodeCall(this.runTimed, (proposalId));
-        uint256 scheduleId = IScheduleService(SCHEDULE_SERVICE).scheduleCall(
-            address(this), callData, 60
+        (, address scheduleAddress) = IScheduleService(SCHEDULE_SERVICE).scheduleCall(
+            address(this), execAt, 300_000, 0, callData
         );
 
         proposals[proposalId] = TimedProposal({
-            action:       action,
-            asset:        asset,
-            amount:       amount,
-            target:       target,
-            extraData:    extraData,
-            executeAfter: execAt,
-            scheduleId:   scheduleId,
-            executed:     false,
-            cancelled:    false
+            action:          action,
+            asset:           asset,
+            amount:          amount,
+            target:          target,
+            extraData:       extraData,
+            executeAfter:    execAt,
+            scheduleAddress: scheduleAddress,
+            executed:        false,
+            cancelled:       false
         });
 
         uint256 id = ++decisionCount;
         decisionHashes[id] = decisionHash;
 
-        emit ProposalCreated(proposalId, execAt, scheduleId);
+        emit ProposalCreated(proposalId, execAt, scheduleAddress);
     }
 
     /**
@@ -259,7 +260,9 @@ contract GuardianGuard {
         TimedProposal storage p = proposals[proposalId];
         require(!p.executed && !p.cancelled, "already settled");
         p.cancelled = true;
-        IScheduleService(SCHEDULE_SERVICE).cancelSchedule(p.scheduleId);
+        if (p.scheduleAddress != address(0)) {
+            IScheduleService(SCHEDULE_SERVICE).deleteSchedule(p.scheduleAddress);
+        }
         emit ProposalCancelled(proposalId);
     }
 

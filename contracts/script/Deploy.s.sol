@@ -24,7 +24,7 @@ contract Deploy is Script {
     // Bonzo Lend pool — Hedera testnet
     address constant BONZO_POOL    = 0xf67DBe9bD1B331cA379c44b5562EAa1CE831EbC2;
     // SaucerSwap RouterV3 EVM address (0.0.19264 resolved)
-    address constant SAUCER_ROUTER = 0x00000000000000000000000000000000000049C0;
+    address constant SAUCER_ROUTER = 0x00000000000000000000000000000000000049c0;
 
     function run() external {
         address calliopeAddr = vm.envAddress("CALLIOPE_ADDR");

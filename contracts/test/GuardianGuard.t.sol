@@ -44,9 +44,19 @@ contract MockSaucerSwap {
 
 contract MockScheduleService {
     uint256 public nextId = 1;
-    mapping(uint256 => bool) public cancelled;
-    function scheduleCall(address, bytes calldata, uint256) external returns (uint256) { return nextId++; }
-    function cancelSchedule(uint256 id) external { cancelled[id] = true; }
+    mapping(address => bool) public cancelled;
+    // Matches IScheduleService.scheduleCall real ABI (HIP-1215)
+    function scheduleCall(address, uint256, uint256, uint64, bytes calldata)
+        external returns (int64, address)
+    {
+        // Return a fake schedule address derived from nextId
+        return (22, address(uint160(nextId++)));
+    }
+    function deleteSchedule(address sched) external returns (int64) {
+        cancelled[sched] = true;
+        return 22;
+    }
+    function hasScheduleCapacity(uint256, uint256) external pure returns (bool) { return true; }
 }
 
 // ─── Main test contract ───────────────────────────────────────────────────────
@@ -213,7 +223,7 @@ contract GuardianGuardTest is Test {
         vm.prank(calliopeAddr);
         guard.runTimed(pid);
         assertEq(bonzo.lastRepayAmount(), 5e6);
-        (, , , , , , , bool executed, ) = guard.proposals(pid);
+        (, , , , , , , bool executed, ) = guard.proposals(pid); // action,asset,amount,target,extraData,executeAfter,scheduleAddress,executed,cancelled
         assertTrue(executed);
     }
 
