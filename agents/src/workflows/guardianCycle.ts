@@ -9,7 +9,7 @@ import { buyWithX402 } from "../tools/x402.js";
 import { requestApproval } from "../approvals.js";
 import { logToHCS } from "../tools/hcs.js";
 import { getEnsPolicy, recordDecision, type EnsPolicy, type DecisionInput } from "../tools/ensRecords.js";
-import { HCS_TOPIC_ID, USDC, LENDING_VAULT } from "../config.js";
+import { HCS_TOPIC_ID, USDC, LENDING_VAULT, HF_WARNING } from "../config.js";
 import { readTachiLoan, refreshBtcFeed, executeTachi, tachiGuardPolicy, logToTachi, TACHI } from "../tachi/loan.js";
 
 function policyPrompt(p: EnsPolicy | null): string {
@@ -172,6 +172,13 @@ const calliopeStep = createStep(createTool({
       return {
         position, prices, tachi,
         proposal: { chain: "hedera" as const, action: "none" as const, asset: "", amount: "0", target: "", extraData: "0x", reasoning: "No open loan on Hedera or Tachi.", urgency: "LOW" as const, confidence: 1 },
+      };
+    }
+    // The AI wakes only on incidents: while every open loan is at or above the warning line, no model call is made.
+    if (worstHf >= HF_WARNING) {
+      return {
+        position, prices, tachi,
+        proposal: { chain: "hedera" as const, action: "none" as const, asset: "", amount: "0", target: "", extraData: "0x", reasoning: `Loans healthy (lowest health factor ${worstHf.toFixed(2)} ≥ ${HF_WARNING}); no model call.`, urgency: "LOW" as const, confidence: 1 },
       };
     }
     const mastra = ctx.mastra;
