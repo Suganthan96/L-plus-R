@@ -64,3 +64,34 @@ export async function createDanger() {
     txs,
   };
 }
+
+/**
+ * Demo trigger for the Tachi (Bitcoin signet) side. Its tBTC/tUSD are test tokens the L+R deployer issued
+ * (Tachi has no official stablecoin yet). Posts the live BTC/USD median, borrows 98% of the remaining room on
+ * BtcLoanVault (HF lands near 1.14 with 70% LTV / 80% threshold), and keeps 9 tUSD in TachiGuard for a rescue.
+ */
+export async function createTachiDanger() {
+  const { TACHI, readTachiLoan, refreshBtcFeed } = await import("./tachi/loan.js");
+  const { callTachi, readTachi, tachiIdentity } = await import("./tachi/client.js");
+  const TVAULT = parseAbi([
+    "function getUserAccountData(address) view returns (uint256,uint256,uint256,uint256,uint256,uint256)",
+    "function borrow(uint256)",
+  ]);
+  const TOKEN = parseAbi(["function balanceOf(address) view returns (uint256)", "function mint(address,uint256)"]);
+  const txs: { step: string; hash: string }[] = [];
+  const push = (step: string, r: { status: number; link?: string; error?: string }) => {
+    if (r.status !== 1) throw new Error(`${step} failed on Tachi: ${r.error ?? r.link}`);
+    txs.push({ step, hash: r.link ?? "" });
+  };
+
+  const feed = await refreshBtcFeed(0, 0);
+  if (feed) push("post BTC/USD", feed);
+  const acct = await readTachi<readonly bigint[]>(TACHI.vault, TVAULT, "getUserAccountData", [tachiIdentity().address]);
+  const borrowAmt = (acct[2] * 98n) / 100n;
+  if (borrowAmt >= 10_000n) push("borrow", await callTachi(TACHI.vault, TVAULT, "borrow", [borrowAmt]));
+  const guardBal = await readTachi<bigint>(TACHI.tusd, TOKEN, "balanceOf", [TACHI.guard]);
+  if (guardBal < GUARD_TARGET) push("fund guard", await callTachi(TACHI.tusd, TOKEN, "mint", [TACHI.guard, GUARD_TARGET - guardBal]));
+
+  const loan = await readTachiLoan();
+  return { chain: "tachi", healthFactor: loan.healthFactor, debtUSD: loan.totalDebtUSD, guardUsd: loan.guardUsd, txs };
+}

@@ -213,6 +213,8 @@ export type DecisionInput = {
   hcs?: string;
   hederaTx?: string;
   tachiTx?: string;
+  /** Tachi tx hash of the TachiAuditLog entry (Bitcoin-side decisions use it instead of HCS). */
+  tachiAudit?: string;
 };
 
 async function signHash(agent: "calliope" | "selene", hash: Hex): Promise<Hex> {
@@ -243,6 +245,7 @@ async function writeDecision(d: DecisionInput): Promise<{ n: number; tx: Hex; ca
     ...(d.hcs ? { hcs: d.hcs } : {}),
     ...(d.hederaTx ? { "hedera-tx": d.hederaTx } : {}),
     ...(d.tachiTx ? { "tachi-tx": d.tachiTx } : {}),
+    ...(d.tachiAudit ? { "tachi-audit": d.tachiAudit } : {}),
     chain: d.proposal && "chain" in d.proposal ? String((d.proposal as { chain?: string }).chain ?? "hedera") : "hedera",
     "decision.ts": ts,
   };

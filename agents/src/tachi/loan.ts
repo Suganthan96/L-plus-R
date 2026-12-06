@@ -118,3 +118,14 @@ export async function tachiDecisions(limit = 8) {
   const hashes = await Promise.all(ids.map((id) => readTachi<Hex>(TACHI.guard, GUARD_ABI, "decisionHashes", [BigInt(id)])));
   return { count, decisions: ids.map((id, i) => ({ id, decisionHash: hashes[i] })), explorer: TACHI_EXPLORER };
 }
+
+const AUDIT_ABI = parseAbi(["function log(string level, string eventName, string entry) returns (uint256)"]);
+
+/** Appends an audit entry to TachiAuditLog on Tachi: the Bitcoin-side counterpart of the HCS topic. */
+export async function logToTachi(level: string, event: string, details: object): Promise<{ hash: string; link: string } | null> {
+  const audit = (TACHI as { audit?: Hex }).audit;
+  if (!audit) return null;
+  const entry = JSON.stringify({ ts: new Date().toISOString(), level, event, ...details });
+  const r = await callTachi(audit, AUDIT_ABI, "log", [level, event, entry]);
+  return r.status === 1 ? { hash: r.hash, link: r.link } : null;
+}

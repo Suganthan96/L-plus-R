@@ -22,7 +22,7 @@ import { isRegisteredDevice } from "./tools/guardian.js";
 import { servePaid } from "./tools/x402.js";
 import { fetchPrices } from "./tools/prices.js";
 import { fetchHealthFactor } from "./tools/lending.js";
-import { createDanger } from "./demo.js";
+import { createDanger, createTachiDanger } from "./demo.js";
 import { resetQuiet } from "./workflows/guardianCycle.js";
 
 let runCycleNow: () => void = () => {};
@@ -289,7 +289,7 @@ export function startAgentServer() {
         if (demoBusy) return json(res, 409, { error: "already creating a danger situation" });
         demoBusy = true;
         try {
-          const r = await createDanger();
+          const r = url.searchParams.get("chain") === "tachi" ? await createTachiDanger() : await createDanger();
           resetQuiet();
           runCycleNow();
           return json(res, 200, r);

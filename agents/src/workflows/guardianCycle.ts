@@ -10,7 +10,7 @@ import { requestApproval } from "../approvals.js";
 import { logToHCS } from "../tools/hcs.js";
 import { getEnsPolicy, recordDecision, type EnsPolicy, type DecisionInput } from "../tools/ensRecords.js";
 import { HCS_TOPIC_ID, USDC } from "../config.js";
-import { readTachiLoan, refreshBtcFeed, executeTachi, tachiGuardPolicy, TACHI } from "../tachi/loan.js";
+import { readTachiLoan, refreshBtcFeed, executeTachi, tachiGuardPolicy, logToTachi, TACHI } from "../tachi/loan.js";
 
 function policyPrompt(p: EnsPolicy | null): string {
   if (!p) return "Policy: guardian.policy on lpr.eth could not be read. Treat every action as unauthorised.";
@@ -25,6 +25,20 @@ async function logAndRecord(
   decision: Omit<DecisionInput, "hcs"> | null,
   runtimeContext: Parameters<NonNullable<typeof logToHCS.execute>>[0]["runtimeContext"],
 ) {
+  // Bitcoin-side decisions are audited on Tachi (TachiAuditLog), Hedera decisions on the HCS topic.
+  if ((hcs.details as { chain?: string }).chain === "tachi") {
+    const t = await logToTachi(hcs.level, hcs.event, hcs.details)
+      .catch((e: unknown) => { console.error("  Tachi audit log failed:", e instanceof Error ? e.message : e); return null; });
+    if (t) console.log(`  📜 audit entry on Tachi: ${t.link}`);
+    if (!decision) return;
+    try {
+      const r = await recordDecision({ ...decision, tachiAudit: t?.hash });
+      console.log(`  ENS decision ${r.n}: ${r.calliope} / ${r.selene} (tx ${r.tx})`);
+    } catch (e) {
+      console.error("  ENS decision write failed:", e instanceof Error ? e.message : e);
+    }
+    return;
+  }
   const logged = await logToHCS.execute!({
     context: { level: hcs.level, event: hcs.event, details: JSON.stringify(hcs.details) },
     runtimeContext,
@@ -82,7 +96,8 @@ const RiskSchema = z.object({
 }).optional();
 
 const ProposalSchema = z.object({
-  chain:      z.enum(["hedera", "tachi"]).default("hedera"),
+  // Calliope may answer "none" when neither loan needs help; that is a no-action proposal on the default chain.
+  chain:      z.preprocess((v) => (v === "tachi" ? "tachi" : "hedera"), z.enum(["hedera", "tachi"])).default("hedera"),
   action:     z.enum(["none", "REPAY", "ADD_COLLATERAL", "SWAP"]),
   asset:      z.string(),
   amount:     z.string(),
@@ -145,7 +160,8 @@ const calliopeStep = createStep(createTool({
   outputSchema: z.object({ proposal: ProposalSchema, position: PositionSchema, prices: PriceSchema, tachi: TachiSchema }),
   execute: async (ctx) => {
     const { position, prices, walletAddress, tachi } = ctx.context;
-    if (quiet && Date.now() < quiet.until && !(position.healthFactor < quiet.hf - 0.02)) {
+    const worstHf = Math.min(position.hasPosition ? position.healthFactor : Infinity, tachi?.hasPosition && !tachi.priceStale ? tachi.healthFactor : Infinity);
+    if (quiet && Date.now() < quiet.until && !(worstHf < quiet.hf - 0.02)) {
       const mins = Math.ceil((quiet.until - Date.now()) / 60_000);
       return {
         position, prices, tachi,
@@ -236,7 +252,9 @@ const seleneStep = createStep(createTool({
 
     // Selene buys an independent risk report over x402 before she reviews.
     let risk: z.infer<typeof RiskSchema>;
-    try {
+    if (proposal.chain === "tachi") {
+      risk = { paid: false, report: null, error: "not used on Tachi: x402 settles on Hedera; Selene reviews with the Tachi feed and price sources" };
+    } else try {
       const bought = await buyWithX402(`http://localhost:${process.env.AGENT_PORT ?? 8787}/x402/risk`);
       risk = { paid: bought.paid, transaction: bought.transaction, payer: bought.payer, report: bought.data };
       console.log(`  💸 Selene bought risk report via x402 (${bought.transaction ?? "free"})`);
@@ -305,7 +323,7 @@ const executeStep = createStep(createTool({
       const vetoed = verdict.verdict === "VETO" && proposal.action !== "none";
       await logAndRecord(
         { level: vetoed ? "VETO" : "INFO", event: "CYCLE_NO_ACTION",
-          details: { reason: verdict.reasoning, verdict: verdict.verdict, action: proposal.action, ...x402 } },
+          details: { ...(proposal.chain === "tachi" ? { chain: "tachi" } : {}), reason: verdict.reasoning, verdict: verdict.verdict, action: proposal.action, proposal, ...x402 } },
         vetoed ? { ...base, result: "vetoed", approval: "none" } : null,
         rc,
       );
@@ -413,12 +431,32 @@ const executeStep = createStep(createTool({
       return { executed: false, skipReason: `No reply; fallback failed: ${fb.blockedBy ?? fb.error}`, txHash: fb.txHash };
     }
 
+    // Same no-reply rule on Tachi: repay the no-human maximum. TachiGuard enforces that cap on-chain without a signature.
+    if (outcome.status === "expired" && onTachi && proposal.action === "REPAY" && ensPolicy) {
+      const small = BigInt(Math.floor(Math.min(ensPolicy.withoutHumanLimit * 1e6, Number(proposal.amount))));
+      const fbHash = keccak256(toHex(JSON.stringify({ proposal, verdict, fallback: small.toString(), approval: outcome.request.id })));
+      console.log(`  ⏳ no reply: repaying $${Number(small) / 1e6} tUSD on Tachi (no-human limit) instead of $${usd}`);
+      const t = await executeTachi({ action: "REPAY", amount: small, decisionHash: fbHash })
+        .then((r) => ({ ok: r.status === 1, link: r.link, error: r.error }))
+        .catch((e: unknown) => ({ ok: false, link: undefined as string | undefined, error: e instanceof Error ? e.message : String(e) }));
+      const fbProposal = { ...proposal, amount: small.toString(), reasoning: `${proposal.reasoning} (no reply in ${REQUIRED_MS / 1000} s: reduced to the $${ensPolicy.withoutHumanLimit} no-human limit)` };
+      goQuiet(healthFactor);
+      await logAndRecord(
+        { level: t.ok ? "ACTION" : "ERROR", event: t.ok ? "FALLBACK_EXECUTED" : "FALLBACK_FAILED",
+          details: { chain: "tachi", reason: "No approval before timeout; executed the no-human maximum", requestedUsd: usd, proposal: fbProposal, verdict, approvalId: outcome.request.id, tachiTx: t.link, error: t.error, decisionHash: fbHash, ...x402 } },
+        { ...base, proposal: fbProposal, result: t.ok ? "executed" : "rejected", approval: `no reply in ${REQUIRED_MS / 1000} s → $${ensPolicy.withoutHumanLimit} auto (no-human limit)`, tachiTx: t.link },
+        rc,
+      );
+      if (t.ok) console.log(`  ✅ Tachi fallback repay executed: ${t.link}`);
+      return t.ok ? { executed: true, txHash: t.link } : { executed: false, skipReason: `No reply; Tachi fallback failed: ${t.error}`, txHash: t.link };
+    }
+
     if (outcome.status === "rejected" || outcome.status === "expired") {
       goQuiet(healthFactor);
       const reason = outcome.status === "rejected" ? "User rejected" : "No approval before timeout";
       await logAndRecord(
         { level: "WARN", event: outcome.status === "rejected" ? "USER_REJECTED" : "APPROVAL_EXPIRED",
-          details: { reason, proposal, approvalId: outcome.request.id, ...x402 } },
+          details: { ...(onTachi ? { chain: "tachi" } : {}), reason, proposal, approvalId: outcome.request.id, ...x402 } },
         { ...base, result: "rejected", approval: outcome.status === "rejected" ? "user-rejected" : "expired" },
         rc,
       );

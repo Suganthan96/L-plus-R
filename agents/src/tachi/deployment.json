@@ -16,5 +16,6 @@
   "collateralApprove": "https://signet.tachibtcscan.com/tx/0bc24e94229c0e0b428a9af046d597c0bd167a44f779b04cfdff71573383fe9d",
   "collateralDeposit": "https://signet.tachibtcscan.com/tx/8ae36eb794c1d7c3644261ebe794e0a6dfcbdd6c29ee1bb923f0d3288cc8224a",
   "borrow": "https://signet.tachibtcscan.com/tx/a91bc67ea1f39c4f5d5ccce521c87a8193371c4236d6a3343bb3a994f2671148",
-  "rejectedActionTx": "https://signet.tachibtcscan.com/tx/bcbda33c9811cc0aac252b32d83ef5e2dc0eaae4163e4c763e23077a9b1b7d22"
+  "rejectedActionTx": "https://signet.tachibtcscan.com/tx/bcbda33c9811cc0aac252b32d83ef5e2dc0eaae4163e4c763e23077a9b1b7d22",
+  "audit": "0x34ed2638b9d76252308411990608eedb23bb996a"
 }
