@@ -1,9 +1,13 @@
 'use client'
 import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 import Lenis from 'lenis'
 
 export default function AnimationBootstrap() {
+  const pathname = usePathname()
   useEffect(() => {
+    // The landing animations expect the landing page's markup; other routes would crash them.
+    if (pathname !== '/') return
     const coarse = window.matchMedia('(pointer: coarse)').matches
     let lenis: Lenis | null = null
     let rafId = 0
@@ -34,7 +38,7 @@ export default function AnimationBootstrap() {
       lenis?.destroy()
       animScript.remove()
     }
-  }, [])
+  }, [pathname])
 
   return null
 }

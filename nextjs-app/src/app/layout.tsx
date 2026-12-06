@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import AnimationBootstrap from '@/components/AnimationBootstrap'
 
 export default function RootLayout({
@@ -21,7 +22,9 @@ export default function RootLayout({
       </head>
       <body>
         {children}
-        <AnimationBootstrap />
+        <Suspense fallback={null}>
+          <AnimationBootstrap />
+        </Suspense>
       </body>
     </html>
   )

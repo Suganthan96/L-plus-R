@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lpr.vercel.app/schemas/lpr-decision-v1.json",
+  "title": "Decision",
+  "description": "One recorded guardian decision under an agent name, e.g. 7.calliope.lpr.eth (proposal) and 7.selene.lpr.eth (review verdict).",
+  "type": "object",
+  "properties": {
+    "decision.action": { "type": "string", "description": "Proposed action: REPAY, ADD_COLLATERAL, SWAP or none.", "examples": ["REPAY"] },
+    "decision.asset": { "type": "string", "description": "Asset the action applies to." },
+    "decision.amount": { "type": "string", "description": "Amount in the asset's smallest unit." },
+    "decision.verdict": { "type": "string", "description": "Selene's verdict: APPROVE or VETO.", "examples": ["VETO"] },
+    "decision.reasoning": { "type": "string", "description": "The agent's stated reasoning, truncated to 600 characters." },
+    "decision.ts": { "type": "string", "format": "date-time", "description": "UTC time the decision was recorded." },
+    "reasoning-hash": { "type": "string", "description": "keccak256 of the agent's JSON output that the signature covers." },
+    "signature": { "type": "string", "description": "EIP-191 signature by the agent key over reasoning-hash. The key is listed with proof on the agent's name via ENSIP-28." },
+    "policy-version": { "type": "string", "description": "Version of guardian.policy in force when the decision was made." },
+    "approval": { "type": "string", "description": "How the action was authorised: within-limit, or device-key-eip712 above the without-human limit." },
+    "hcs": { "type": "string", "description": "Hedera Consensus Service reference topicId#sequence for the audit message." },
+    "hedera-tx": { "type": "string", "description": "Hedera transaction hash of the executed action, if any." },
+    "result": { "type": "string", "description": "executed, vetoed, rejected or no-action." }
+  },
+  "required": ["reasoning-hash", "signature", "policy-version", "result"]
+}
