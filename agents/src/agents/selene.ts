@@ -1,15 +1,27 @@
 import { Agent } from "@mastra/core/agent";
 import { createOpenAI } from "@ai-sdk/openai";
-const groq = createOpenAI({
-  baseURL: "https://api.groq.com/openai/v1",
-  apiKey: process.env.GROQ_API_KEY,
-});
+
+// Selene uses OpenRouter for access to stronger reasoning models
+// Falls back to Groq if OPENROUTER_API_KEY is not set
+// OpenRouter only when explicitly chosen (SELENE_PROVIDER=openrouter); Groq by default.
+const hasOpenRouter = process.env.SELENE_PROVIDER === "openrouter" && !!process.env.OPENROUTER_API_KEY;
+
+const seleneModel = hasOpenRouter
+  ? createOpenAI({
+      baseURL: "https://openrouter.ai/api/v1",
+      apiKey:  process.env.OPENROUTER_API_KEY,
+    })("anthropic/claude-sonnet-4-5")           // Claude Sonnet via OpenRouter
+  : createOpenAI({
+      baseURL: "https://api.groq.com/openai/v1",
+      apiKey:  process.env.GROQ_API_KEY,
+    })("openai/gpt-oss-120b");
 
 // Selene — the right ear. Guardian. Approves or vetoes Calliope's proposals.
 
 export const selene = new Agent({
   name: "selene",
-  model: groq("openai/gpt-oss-120b"),
+  model: seleneModel,
+  defaultGenerateOptions: { maxTokens: 2500 }, // reasoning model: thinking tokens count against this, 400 left no room for the answer
   instructions: `
 You are Selene, the guardian AI of the L+R DeFi guardian system.
 
@@ -19,8 +31,11 @@ Your role: review Calliope's proposed DeFi action and decide APPROVE or VETO.
 
 ## Safety checklist (run ALL checks)
 
-1. Policy: amount <= $50 (perActionCap)?
-2. Target: is address Bonzo pool (0xf67DBe9bD1B331cA379c44b5562EAa1CE831EbC2) or SaucerSwap (0x00000000000000000000000000000000000049C0)?
+1. Policy: amount <= $50 (perActionCap)? Amounts are USDC (hedera) or tUSD (tachi) with 6 decimals.
+2. Target, by chain:
+   - chain "hedera": the L+R lending vault 0x72C666FC6B59dC935568F4DD6378cbeCcF64Cf87 or SaucerSwap 0x0000000000000000000000000000000000004b40.
+   - chain "tachi": the L+R BtcLoanVault 0x01bac4d5f973a44aa2ba1ad4712e49610ef7fc52 (repay with tUSD 0x9fbc75061de88769a10e20e66520089c1dfe2260).
+   Anything else → VETO.
 3. Proportionality: amount proportional to health factor risk?
    - HF >= 1.50 → veto (no action needed)
    - HF 1.30–1.50 → approve small top-up only (< $20)
