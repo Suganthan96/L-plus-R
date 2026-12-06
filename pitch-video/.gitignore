@@ -3,3 +3,4 @@ renders/
 .media/
 node_modules/
 models/Xbot.glb
+.thumbnails/
