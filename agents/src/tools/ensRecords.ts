@@ -231,6 +231,31 @@ export function recordDecision(d: DecisionInput): Promise<{ n: number; tx: Hex; 
   return run;
 }
 
+// ── ENSv2 owned subnames for decisions ───────────────────────────────────────
+// calliope.lpr.eth and selene.lpr.eth each have their own UserRegistry (see scripts/ens_subnames.ts), so every
+// decision number is registered there too: N.calliope.lpr.eth becomes a real name the ENS app can show, with the
+// Permissioned Resolver that already holds its records.
+const SUBREG_ABI = parseAbi([
+  "function getSubregistry(string label) view returns (address)",
+  "function register(string label, address owner, address registry, address resolver, uint256 roleBitmap, uint64 expiry) returns (uint256)",
+]);
+const DECISION_EXPIRY = 1798887456n; // lpr.eth expiry; subnames cannot outlive it
+const DECISION_ROLES = (1n << 24n) | (1n << 16n); // SET_RESOLVER | RENEW
+async function registerDecisionLabels(n: number) {
+  const { wallet, account } = ownerWallet();
+  for (const agent of ["calliope", "selene"]) {
+    const registry = await publicClient.readContract({ address: ENS_USER_REG, abi: SUBREG_ABI, functionName: "getSubregistry", args: [agent] }).catch(() => null);
+    if (!registry || registry === "0x0000000000000000000000000000000000000000") continue;
+    try {
+      const hash = await wallet.writeContract({ address: registry, abi: SUBREG_ABI, functionName: "register",
+        args: [String(n), account.address, "0x0000000000000000000000000000000000000000", ENS_RESOLVER, DECISION_ROLES, DECISION_EXPIRY] });
+      await publicClient.waitForTransactionReceipt({ hash });
+    } catch (e) {
+      console.error(`  ENS: could not register ${n}.${agent}.${ROOT_NAME}:`, e instanceof Error ? e.message.split("\n")[0] : e);
+    }
+  }
+}
+
 async function writeDecision(d: DecisionInput): Promise<{ n: number; tx: Hex; calliope: string; selene: string }> {
   const prev = Number((await readText(STATUS_NAME, "decision-counter")) ?? "0") || 0;
   const n = prev + 1;
@@ -249,6 +274,7 @@ async function writeDecision(d: DecisionInput): Promise<{ n: number; tx: Hex; ca
     chain: d.proposal && "chain" in d.proposal ? String((d.proposal as { chain?: string }).chain ?? "hedera") : "hedera",
     "decision.ts": ts,
   };
+  await registerDecisionLabels(n); // owned subnames first, so the names exist in the ENS app
   const calliope = `${n}.calliope.${ROOT_NAME}`;
   const selene   = `${n}.selene.${ROOT_NAME}`;
   const tx = await writeRecords([
