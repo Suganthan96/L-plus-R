@@ -20,6 +20,17 @@ The options today are bad:
 - **Price alerts.** A notification at 3 a.m. still needs you to wake up, unlock a wallet and sign, and by then it can be too late.
 - **Give a bot your keys.** An autonomous agent with unlimited access to your funds is a bigger risk than the liquidation. One hallucination, one prompt injection or one bad price feed and the money is gone.
 
+**How big the problem is (real numbers):**
+
+| Fact | Source |
+|---|---|
+| On **October 10–11, 2025** more than **$19 billion** of leveraged crypto positions were liquidated in about a day, the largest liquidation event in crypto history. It was triggered by tariff news late on a Friday, US time. | [CoinGecko](https://www.coingecko.com/learn/october-10-crypto-crash-explained), [CryptoSlate](https://cryptoslate.com/weekend-crypto-black-friday-liquidation-cascade-what-actually-happened/) (CoinGlass data) |
+| In that crash, **Aave** (the largest DeFi lending protocol) liquidated about **$180 million** of collateral in roughly **one hour**. | [CoinDesk](https://www.coindesk.com/markets/2025/10/11/aave-sees-64-flash-crash-as-defi-protocol-endures-largest-stress-test) |
+| Forced liquidations across crypto passed **$150 billion in 2025**. | [ForkLog](https://forklog.com/en/news/forced-liquidations-in-2025-surpass-150-billion), [CryptoSlate](https://cryptoslate.com/?p=512566) |
+| In one week of the **February 2026** sell-off, Aave processed a record **$511 million** of liquidations. | [Cryptopolitan](https://www.cryptopolitan.com/aave-liquidated-record-kulechov-stress-test/) |
+
+Liquidations happen in minutes, often outside working hours. A person asleep, driving or in a meeting cannot react in time, and that is exactly the window L+R covers.
+
 What is missing is an agent that **acts fast, but cannot act alone**: hard limits it cannot exceed, a second agent that can say no, a human who can approve in seconds without opening a laptop, and a public record that proves what happened.
 
 ## The solution
@@ -46,6 +57,26 @@ The rules, enforced on-chain and mirrored in ENS as `guardian.policy`:
 The agents stay quiet when the loan is healthy. They only wake up, speak and ask when the health factor drops below 1.3.
 
 ---
+
+## Why earbuds
+
+The approval has to reach you **where you already are, in seconds, without unlocking a laptop or a wallet**. For most people that place is their ears.
+
+| Fact | Source |
+|---|---|
+| **61 %** of consumers own true wireless earbuds, in a survey of **more than 10,000 people** across the US, UK, Germany, Japan and China. | [Futuresource Consulting](https://www.futuresource-consulting.com/the-source/industry-pulse/headphones-market-expands-with-a-growing-repair-culture-multi-device-ownership-and-feature-upgrades/) |
+| Ownership is highest among younger adults: **71 %** of Gen Z and **65 %** of Millennials owned them in the previous survey round. | [Futuresource Consulting](https://www.futuresource-consulting.com/insights/tws-headphones-still-lead-the-market-yet-consumer-preferences-are-changing/), [TWICE](https://www.twice.com/blog/executive-insight/tws-and-headphones-rethinking-consumer-preferences-and-longevity) |
+| **331.6 million** true wireless earbuds were shipped worldwide in **2024**, and shipments grew **18 %** year over year to **78 million** in Q1 2025. | [Canalys via FoneArena](https://www.fonearena.com/blog/454296/global-tws-earbuds-shipments-q1-2025-canalys.html), [Databoks](https://databoks.katadata.co.id/en/consumer-durables-apparel/statistics/67c7df868d2de/apple-to-dominate-global-tws-shipments-in-2024) |
+| Americans aged **13–34** spend about **4.5 hours a day** listening through headphones or earbuds. | [poll reported by A Journal of Musical Things](https://www.ajournalofmusicalthings.com/theres-a-new-warning-about-headphones/) |
+
+What this means for L+R:
+
+- **Always within reach.** The device that hears the alert is already in your ears for hours a day: commuting, at the gym, working. No app to open, no screen to unlock.
+- **Two ears, two agents.** Stereo lets you tell the strategist (left) from the guardian (right) without looking, so you hear the proposal and the objection side by side.
+- **Seconds, not minutes.** Saying "approve Calliope" and tapping the earbud takes about five seconds. In a crash where $180 million is liquidated in an hour, that difference decides whether the rescue lands in time.
+- **Still secure.** The tap and the phrase are not the security; your registered device key signs the approval (EIP-712), and the guard contract checks that signature on-chain.
+
+> Survey figures come from different populations and years, so they show scale, not one exact global number.
 
 ## How it works
 
