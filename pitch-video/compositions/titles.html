@@ -1,0 +1,187 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: Inter, sans-serif;
+      pointer-events: none;
+    }
+    /* One line on screen at a time, lower third, title-safe (x 192). */
+    .t-line {
+      position: absolute;
+      left: 192px;
+      bottom: 150px;
+      font-size: 92px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .t-line .wipe {
+      display: inline-block;
+    }
+    .t-sub {
+      display: block;
+      margin-top: 22px;
+      font-size: 34px;
+      font-weight: 400;
+      letter-spacing: 0;
+      opacity: 0.72;
+    }
+    .on-dark {
+      color: #f4f1ea;
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55);
+    }
+    .on-light {
+      color: #0a0a0a;
+    }
+    /* Phone alert banner (flat UI, top centre) */
+    .t-banner {
+      position: absolute;
+      top: 120px;
+      left: 50%;
+      width: 760px;
+      margin-left: -380px;
+      padding: 26px 32px;
+      border-radius: 34px;
+      background: rgba(28, 31, 39, 0.94);
+      color: #f4f1ea;
+      display: flex;
+      gap: 22px;
+      align-items: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+    }
+    .t-banner .dot {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: #e5484d;
+      flex: none;
+    }
+    .t-banner b {
+      display: block;
+      font-size: 30px;
+      font-weight: 700;
+    }
+    .t-banner span {
+      display: block;
+      font-size: 28px;
+      color: #c9ccd3;
+      margin-top: 4px;
+    }
+    .t-name {
+      position: absolute;
+      top: 680px;
+      font-size: 44px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      text-align: center;
+      width: 400px;
+      margin-left: -200px;
+    }
+    .t-job {
+      position: absolute;
+      top: 770px;
+      font-size: 34px;
+      font-weight: 600;
+      color: #0a0a0a;
+      text-align: center;
+      width: 520px;
+      margin-left: -260px;
+    }
+    .t-job em {
+      font-style: normal;
+      font-weight: 400;
+      color: #4a4e55;
+      display: block;
+      margin-top: 6px;
+    }
+    #t-end-mark {
+      position: absolute;
+      top: 808px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      font-size: 104px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #0a0a0a;
+    }
+    #t-end-line {
+      position: absolute;
+      top: 935px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      font-size: 44px;
+      font-weight: 400;
+      color: #2a2d33;
+    }
+    #t-flash {
+      position: absolute;
+      inset: 0;
+      background: #ece8e1;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="titles" data-width="1920" data-height="1080" data-duration="40">
+    <!-- Shot 1: the hook -->
+    <div id="t-hook" class="t-line on-dark clip" data-start="0.4" data-duration="3.5">
+      <span class="wipe" data-var-text="hook">$19 billion liquidated in one day</span>
+      <span class="t-sub">Oct 10–11, 2025 · CoinGlass</span>
+    </div>
+    <!-- Shots 2–4: life goes on -->
+    <div id="t-minutes" class="t-line on-dark clip" data-start="4.15" data-duration="1.85"><span class="wipe">It happens in minutes</span></div>
+    <div id="t-driving" class="t-line on-dark clip" data-start="6.15" data-duration="1.85"><span class="wipe">while you're driving</span></div>
+    <div id="t-meeting" class="t-line on-light clip" data-start="8.15" data-duration="1.85"><span class="wipe">or in a meeting</span></div>
+    <div id="t-banner-1" class="t-banner clip" data-start="4.35" data-duration="1.6"><div class="dot"></div><div><b>Loan alert</b><span>Health factor 1.07</span></div></div>
+    <div id="t-banner-2" class="t-banner clip" data-start="6.35" data-duration="1.6"><div class="dot"></div><div><b>Loan alert</b><span>Liquidation risk rising · act now</span></div></div>
+    <div id="t-banner-3" class="t-banner clip" data-start="8.35" data-duration="1.6"><div class="dot"></div><div><b>Loan alert</b><span>Last warning before liquidation</span></div></div>
+    <!-- Shot 5 -->
+    <div id="t-late" class="t-line on-dark clip" data-start="10.6" data-duration="2.0"><span class="wipe">Too late to react</span></div>
+    <!-- Shot 6 -->
+    <div id="t-earbuds" class="t-line on-dark clip" data-start="12.75" data-duration="2.75">
+      <span class="wipe">61% of people wear earbuds</span>
+      <span class="t-sub">Futuresource survey</span>
+    </div>
+    <div id="t-flash" class="clip" data-start="15.3" data-duration="0.6"></div>
+    <!-- Shot 7: the idea -->
+    <div id="t-whatif-1" class="t-line on-light clip" data-start="17.3" data-duration="1.3"><span class="wipe">What if two agents</span></div>
+    <div id="t-whatif-2" class="t-line on-light clip" data-start="18.6" data-duration="2.4"><span class="wipe">lived in your ears?</span></div>
+    <div id="t-calliope" class="t-name clip" data-start="19.0" data-duration="2.0" style="left: 503px; color: #6b63d6">Calliope<br /><span style="font-size: 30px; font-weight: 400; color: #4a4e55">left ear · proposes</span></div>
+    <div id="t-selene" class="t-name clip" data-start="19.2" data-duration="1.8" style="left: 1414px; color: #c2477f">Selene<br /><span style="font-size: 30px; font-weight: 400; color: #4a4e55">right ear · checks</span></div>
+    <!-- Shot 9: what each network does -->
+    <div id="t-job-hedera" class="t-job clip" data-start="31.9" data-duration="4.1" style="left: 318px">Hedera<em>enforces the limits on-chain</em></div>
+    <div id="t-job-ens" class="t-job clip" data-start="32.0" data-duration="4.0" style="left: 864px">ENS<em>proves every decision</em></div>
+    <div id="t-job-tachi" class="t-job clip" data-start="32.1" data-duration="3.9" style="left: 1506px">Tachi<em>protects Bitcoin loans</em></div>
+    <!-- Shot 10: end card -->
+    <div id="t-end-mark" class="clip" data-start="37.4" data-duration="2.6">L+R</div>
+    <div id="t-end-line" class="clip" data-start="37.9" data-duration="2.1">Two guardians, one loan.</div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Titles are printed left to right with a mask (10 frames, expo.out); they never drift after landing.
+    const wipe = (sel, at) => tl.fromTo(sel, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.34, ease: "expo.out" }, at);
+    wipe("#t-hook .wipe", 0.4); wipe("#t-hook .t-sub", 0.75);
+    wipe("#t-minutes .wipe", 4.15); wipe("#t-driving .wipe", 6.15); wipe("#t-meeting .wipe", 8.15);
+    wipe("#t-late .wipe", 10.6);
+    wipe("#t-earbuds .wipe", 12.75); wipe("#t-earbuds .t-sub", 13.1);
+    wipe("#t-whatif-1 .wipe", 17.3); wipe("#t-whatif-2 .wipe", 18.6);
+   
+    // Banners drop in from the top like a phone notification
+    for (const [id, at] of [["#t-banner-1", 4.35], ["#t-banner-2", 6.35], ["#t-banner-3", 8.35]]) {
+      tl.fromTo(id, { y: -260 }, { y: 0, duration: 0.4, ease: "back.out(1.4)" }, at);
+    }
+    // Names and jobs print in
+    for (const [id, at] of [["#t-calliope", 19.0], ["#t-selene", 19.2], ["#t-job-hedera", 31.9], ["#t-job-ens", 32.0], ["#t-job-tachi", 32.1], ["#t-end-line", 37.9]]) {
+      tl.fromTo(id, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.34, ease: "expo.out" }, at);
+    }
+    tl.fromTo("#t-end-mark", { clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)", duration: 0.4, ease: "expo.out" }, 37.4);
+    // The light comes on: night → studio
+    tl.fromTo("#t-flash", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.in" }, 15.3);
+    tl.to("#t-flash", { opacity: 0, duration: 0.3, ease: "power2.out" }, 15.6);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["titles"] = tl;
+  </script>
+</template>

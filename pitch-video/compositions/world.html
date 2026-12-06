@@ -1,0 +1,714 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0a0a0a;
+    }
+    #world-gl {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+  <div id="root" data-composition-id="world" data-width="1920" data-height="1080" data-duration="40">
+    <canvas id="world-gl" width="1920" height="1080"></canvas>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.181.2/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.181.2/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+    import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+    import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
+
+    // ── Shot boundaries (seconds). Every window below reads these constants. ──
+    const T = { S1: 0, S2: 4, S3: 6, S4: 8, S5: 10, S6: 13, STUDIO: 15.6, S7: 17, S8: 21, S9: 31, S10: 36, END: 40 };
+    const STATION_LEN = (T.S9 - T.S8) / 6; // 10 s across six stations
+
+    // ── Palette (SPEC.md) ──
+    const C = {
+      ink: 0x0a0a0a, paper: 0xece8e1, calliope: 0xb9b4ff, selene: 0xffb3d9,
+      alarm: 0xe5484d, ok: 0x2fbf71, walnut: 0x3a2a1e, wallNight: 0x15171c,
+      asphalt: 0x1b1c1f, lane: 0xd9d4c7, sodium: 0xffb26b, sky: 0x0e1420,
+      table: 0xd8d2c8, wallDay: 0xe9e5de, graphite: 0x2c2f36, extra: 0x8a8f98,
+    };
+
+    // ── Helpers ──
+    const clamp01 = (x) => Math.min(1, Math.max(0, x));
+    const prog = (t, a, b) => clamp01((t - a) / (b - a));
+    const p3 = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2); // power3.inOut
+    const expoOut = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+    const lerp = (a, b, k) => a + (b - a) * k;
+    const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    const lerpV = (a, b, k) => a.clone().lerp(b, k);
+    // damped spring 0 → 1, damping ratio ~0.55
+    const spring = (x) => (x <= 0 ? 0 : 1 - Math.exp(-6 * x) * Math.cos(9.5 * x));
+
+    // ── Renderer ──
+    const canvas = document.getElementById("world-gl");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(1920, 1080, false);
+    renderer.setPixelRatio(1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const camera = new THREE.PerspectiveCamera(35, 1920 / 1080, 0.01, 200);
+
+    // ── Canvas textures for screens and cards ──
+    function makeCanvasTex(w, h) {
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return { c, ctx: c.getContext("2d"), tex };
+    }
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+    const FONT = "Inter, Helvetica, Arial, sans-serif";
+
+    // Phone screen: one canvas, redrawn per frame by state.
+    const phoneScr = makeCanvasTex(720, 1560);
+    function drawPhone(state, k) {
+      const { ctx } = phoneScr; const W = 720, H = 1560;
+      const night = state !== "watch";
+      ctx.fillStyle = night ? "#0d0f14" : "#f4f1ea"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = night ? "#f4f1ea" : "#0a0a0a"; ctx.textAlign = "center";
+      ctx.font = `700 150px ${FONT}`; ctx.fillText(state === "watch" ? "L+R" : "3:12", W / 2, 300);
+      ctx.font = `400 40px ${FONT}`; ctx.fillStyle = night ? "#9aa0aa" : "#5b5f66";
+      ctx.fillText(state === "watch" ? "watching your loan" : "Saturday, 3:12 AM", W / 2, 370);
+      if (state === "alert" || state === "liquidated") {
+        const red = "#e5484d";
+        // notification card
+        roundRect(ctx, 40, 470, W - 80, 300, 44); ctx.fillStyle = "#1c1f27"; ctx.fill();
+        ctx.textAlign = "left"; ctx.fillStyle = red; ctx.font = `700 40px ${FONT}`;
+        ctx.fillText(state === "alert" ? "LOAN ALERT" : "LIQUIDATED", 90, 545);
+        ctx.fillStyle = "#f4f1ea"; ctx.font = `700 52px ${FONT}`;
+        ctx.fillText(state === "alert" ? "Health factor 1.07" : "Position liquidated", 90, 625);
+        ctx.fillStyle = "#9aa0aa"; ctx.font = `400 38px ${FONT}`;
+        ctx.fillText(state === "alert" ? "Liquidation below 1.00" : "Collateral sold at a penalty", 90, 690);
+        // falling price line
+        const x0 = 70, x1 = W - 70, y0 = 900, y1 = 1300;
+        ctx.strokeStyle = "#2a2e38"; ctx.lineWidth = 3;
+        for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x0, y0 + i * 100); ctx.lineTo(x1, y0 + i * 100); ctx.stroke(); }
+        const n = 60, upto = Math.max(2, Math.floor(n * (state === "alert" ? k : 1)));
+        ctx.strokeStyle = red; ctx.lineWidth = 9; ctx.lineJoin = "round"; ctx.beginPath();
+        for (let i = 0; i < upto; i++) {
+          const x = lerp(x0, x1, i / (n - 1));
+          const fall = i < 30 ? i * 2 : 60 + Math.pow(i - 30, 1.7) * 3.2;
+          const wob = Math.sin(i * 1.7) * 14 + Math.sin(i * 0.6) * 10;
+          const y = y0 + 40 + fall + wob;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.textAlign = "left"; ctx.fillStyle = "#9aa0aa"; ctx.font = `400 34px ${FONT}`;
+        ctx.fillText("HBAR / USD", x0, y0 - 24);
+      }
+      if (state === "watch") {
+        roundRect(ctx, 60, 520, W - 120, 420, 48); ctx.fillStyle = "#ffffff"; ctx.fill();
+        ctx.textAlign = "center"; ctx.fillStyle = "#5b5f66"; ctx.font = `600 38px ${FONT}`;
+        ctx.fillText("HEALTH FACTOR", W / 2, 620);
+        ctx.fillStyle = "#c98a1a"; ctx.font = `700 190px ${FONT}`; ctx.fillText("1.07", W / 2, 820);
+        ctx.fillStyle = "#5b5f66"; ctx.font = `400 36px ${FONT}`; ctx.fillText("checked every 30 s", W / 2, 890);
+      }
+      phoneScr.tex.needsUpdate = true;
+    }
+
+    // Laptop screen: a plain document (he is just working).
+    const lapScr = makeCanvasTex(1600, 1000);
+    (function drawLaptop() {
+      const { ctx } = lapScr;
+      ctx.fillStyle = "#f7f6f3"; ctx.fillRect(0, 0, 1600, 1000);
+      ctx.fillStyle = "#e7e4de"; ctx.fillRect(0, 0, 1600, 70);
+      ctx.fillStyle = "#1d1f24"; ctx.font = `700 60px ${FONT}`; ctx.fillText("Q4 plan", 160, 220);
+      ctx.fillStyle = "#c9c6bf";
+      for (let i = 0; i < 9; i++) ctx.fillRect(160, 290 + i * 70, 1280 - ((i * 173) % 420), 24);
+      lapScr.tex.needsUpdate = true;
+    })();
+
+    // Card textures for the studio stations (drawn once).
+    function cardTex(lines, accentHex) {
+      const t = makeCanvasTex(1200, 560); const { ctx } = t;
+      roundRect(ctx, 0, 0, 1200, 560, 56); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.fillStyle = accentHex; ctx.fillRect(0, 0, 22, 560);
+      ctx.textAlign = "left";
+      lines.forEach((l, i) => {
+        ctx.fillStyle = l.color || "#0a0a0a"; ctx.font = `${l.weight || 700} ${l.size}px ${FONT}`;
+        ctx.fillText(l.text, 90, l.y);
+      });
+      t.tex.needsUpdate = true; return t.tex;
+    }
+
+    // ── Shared materials ──
+    const mat = {
+      graphite: new THREE.MeshStandardMaterial({ color: C.graphite, roughness: 0.6, metalness: 0.1 }),
+      extra: new THREE.MeshStandardMaterial({ color: C.extra, roughness: 0.7 }),
+      earbud: new THREE.MeshPhysicalMaterial({ color: 0xf7f7f5, roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
+      mesh: new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.8 }),
+      steel: new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.45, metalness: 0.9 }),
+      paper: new THREE.MeshStandardMaterial({ color: C.paper, roughness: 0.95 }),
+    };
+
+    // ── Earbud (matches the L+R mark: bud, speaker, stem, coloured tip ring) ──
+    function makeEarbud(tipColor) {
+      const g = new THREE.Group();
+      const bud = new THREE.Mesh(new THREE.SphereGeometry(0.5, 48, 32), mat.earbud);
+      bud.scale.set(1, 1, 0.9); bud.castShadow = true; g.add(bud);
+      const speaker = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.16, 32), mat.mesh);
+      speaker.rotation.z = Math.PI / 2; speaker.position.set(0.44, 0.02, 0); g.add(speaker);
+      const tip = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.05, 16, 48),
+        new THREE.MeshStandardMaterial({ color: tipColor ?? 0xdddddd, roughness: 0.35 }));
+      tip.rotation.y = Math.PI / 2; tip.position.set(0.5, 0.02, 0); g.add(tip);
+      const stem = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 1.1, 8, 24), mat.earbud);
+      stem.position.set(-0.12, -0.85, 0); stem.rotation.z = -0.12; stem.castShadow = true; g.add(stem);
+      g.userData.tip = tip;
+      return g;
+    }
+
+    // ── Scenes ──
+    function lights(scene, keyColor, keyInt, rimColor, rimInt, shadowBox = 4) {
+      const key = new THREE.DirectionalLight(keyColor, keyInt);
+      key.position.set(-4, 6, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+      const s = key.shadow.camera; s.left = -shadowBox; s.right = shadowBox; s.top = shadowBox; s.bottom = -shadowBox;
+      key.shadow.bias = -0.0004; key.shadow.radius = 6;
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(rimColor, rimInt); rim.position.set(3, 3, -5); scene.add(rim);
+      return { key, rim };
+    }
+
+    // Desk at night
+    const desk = new THREE.Scene();
+    desk.background = new THREE.Color(C.wallNight); desk.environment = envTex; desk.environmentIntensity = 0.25;
+    lights(desk, 0xffc58a, 1.6, 0x7fa2ff, 0.9, 2);
+    desk.add(new THREE.HemisphereLight(0x6070a0, 0x100c08, 0.35));
+    {
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.9), new THREE.MeshStandardMaterial({ color: C.walnut, roughness: 0.55 }));
+      top.position.set(0, 0.725, 0); top.receiveShadow = true; desk.add(top);
+      for (const [x, z] of [[-0.85, -0.4], [0.85, -0.4], [-0.85, 0.4], [0.85, 0.4]]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 0.05), mat.graphite); leg.position.set(x, 0.35, z); desk.add(leg);
+      }
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), new THREE.MeshStandardMaterial({ color: C.wallNight, roughness: 1 }));
+      wall.position.set(0, 3, -1.2); wall.receiveShadow = true; desk.add(wall);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ color: 0x101114, roughness: 0.9 }));
+      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; desk.add(floor);
+      // desk lamp (warm practical)
+      const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.02, 32), mat.graphite); lampBase.position.set(-0.7, 0.76, -0.25); desk.add(lampBase);
+      const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.45, 12), mat.graphite); lampArm.position.set(-0.7, 0.98, -0.25); desk.add(lampArm);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.14, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2620, roughness: 0.6, side: THREE.DoubleSide }));
+      shade.position.set(-0.62, 1.2, -0.2); shade.rotation.z = 0.5; desk.add(shade);
+      const bulb = new THREE.PointLight(0xffb070, 2.2, 3, 1.6); bulb.position.set(-0.6, 1.14, -0.18); bulb.castShadow = true; desk.add(bulb);
+      // chair
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), mat.graphite); seat.position.set(0, 0.46, 0.75); seat.castShadow = true; desk.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.05), mat.graphite); back.position.set(0, 0.78, 1.0); desk.add(back);
+    }
+
+    // Road at night
+    const road = new THREE.Scene();
+    road.background = new THREE.Color(C.sky); road.environment = envTex; road.environmentIntensity = 0.35;
+    road.fog = new THREE.Fog(C.sky, 12, 45);
+    lights(road, 0xffd2a0, 0.6, 0x9ab4ff, 1.2, 6);
+    road.add(new THREE.HemisphereLight(0x405080, 0x0a0a0a, 0.4));
+    const laneDashes = [];
+    const lamps = [];
+    {
+      const asphalt = new THREE.Mesh(new THREE.PlaneGeometry(14, 200), new THREE.MeshStandardMaterial({ color: C.asphalt, roughness: 0.85 }));
+      asphalt.rotation.x = -Math.PI / 2; asphalt.receiveShadow = true; road.add(asphalt);
+      const dashMat = new THREE.MeshStandardMaterial({ color: C.lane, roughness: 0.6 });
+      for (let i = 0; i < 40; i++) {
+        const d = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 2.2), dashMat); d.rotation.x = -Math.PI / 2; d.position.set(-1.8, 0.01, 0);
+        road.add(d); laneDashes.push(d);
+      }
+      for (let i = 0; i < 8; i++) {
+        const g = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 6, 12), mat.steel); pole.position.y = 3; g.add(pole);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.3), new THREE.MeshStandardMaterial({ color: C.sodium, emissive: C.sodium, emissiveIntensity: 1.2 }));
+        head.position.set(-0.45, 6, 0); g.add(head);
+        const pl = new THREE.PointLight(C.sodium, 18, 14, 1.8); pl.position.set(-0.6, 5.6, 0); g.add(pl);
+        g.position.set(4.2, 0, 0); road.add(g); lamps.push(g);
+      }
+    }
+
+    // Meeting room (day)
+    const meet = new THREE.Scene();
+    meet.background = new THREE.Color(C.wallDay); meet.environment = envTex; meet.environmentIntensity = 0.6;
+    lights(meet, 0xfff4e6, 2.2, 0xdfe8ff, 0.8, 3);
+    meet.add(new THREE.HemisphereLight(0xffffff, 0xb8b0a4, 0.8));
+    {
+      const top = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.06, 1.3), new THREE.MeshStandardMaterial({ color: C.table, roughness: 0.5 }));
+      top.position.set(0, 0.74, 0); top.receiveShadow = true; top.castShadow = true; meet.add(top);
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), new THREE.MeshStandardMaterial({ color: C.wallDay, roughness: 1 }));
+      wall.position.set(0, 3, -2.2); meet.add(wall);
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.8), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfffaf0, emissiveIntensity: 0.9 }));
+      win.position.set(-1.4, 1.9, -2.19); meet.add(win);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0xbfb6a8, roughness: 0.9 }));
+      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; meet.add(floor);
+    }
+
+    // Idea studio (warm white sweep)
+    const studio = new THREE.Scene();
+    studio.background = new THREE.Color(C.paper); studio.environment = envTex; studio.environmentIntensity = 0.6;
+    studio.fog = new THREE.Fog(C.paper, 18, 40);
+    lights(studio, 0xfff1e0, 2.4, 0xdde6ff, 1.0, 8);
+    studio.add(new THREE.HemisphereLight(0xffffff, 0xd8d0c4, 0.9));
+    {
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 60), mat.paper);
+      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; studio.add(floor);
+      const sweep = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 160, 64, 1, true, Math.PI, Math.PI / 2), new THREE.MeshStandardMaterial({ color: C.paper, roughness: 1, side: THREE.BackSide }));
+      sweep.rotation.z = Math.PI / 2; sweep.position.set(0, 10, -10); studio.add(sweep);
+    }
+
+    // ── Studio content ──
+    // Hero earbud (shot 6) and the two agents (shot 7)
+    const budL = makeEarbud(0xdddddd); const budR = makeEarbud(0xdddddd);
+    studio.add(budL, budR);
+    // Stations (shot 8), laid out along +x
+    const STATION_X = [0, 3.6, 7.2, 10.8, 14.4, 18];
+    // The flow: one token rides a track through all six stations.
+    const FLOW_START = T.S8 + 0.3, FLOW_END = T.S9 - 0.6;
+    const reach = (i) => FLOW_START + (FLOW_END - FLOW_START) * (i / 5);
+    const stations = new THREE.Group(); studio.add(stations);
+    function cardPlane(tex, w, h) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+      return m;
+    }
+    const cards = {
+      watch: cardPlane(cardTex([{ text: "L+R · WATCHES", size: 58, y: 150, color: "#5b5f66", weight: 700 }, { text: "Health 1.07", size: 120, y: 330, color: "#c98a1a" }, { text: "checked every 30 s", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#c98a1a"), 3.0, 1.4),
+      calliope: cardPlane(cardTex([{ text: "CALLIOPE · PROPOSES", size: 58, y: 150, color: "#6b63d6", weight: 700 }, { text: "Repay 9 USDC", size: 120, y: 330 }, { text: "smallest safe rescue", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#b9b4ff"), 3.0, 1.4),
+      selene: cardPlane(cardTex([{ text: "SELENE · CHECKS", size: 58, y: 150, color: "#c2477f", weight: 700 }, { text: "Prices agree ✓", size: 110, y: 330 }, { text: "policy ok · could veto", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#ffb3d9"), 3.0, 1.4),
+      approve: cardPlane(cardTex([{ text: "YOU · VOICE + TAP", size: 58, y: 150, color: "#5b5f66", weight: 700 }, { text: "“approve Calliope”", size: 104, y: 330 }, { text: "signed by your device", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#0a0a0a"), 3.0, 1.4),
+      execute: cardPlane(cardTex([{ text: "GUARD · ON-CHAIN", size: 58, y: 150, color: "#5b5f66", weight: 700 }, { text: "Executed", size: 130, y: 330, color: "#2fbf71" }, { text: "caps checked: $5 / $50", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#2fbf71"), 3.0, 1.4),
+      record: cardPlane(cardTex([{ text: "RECORDED · ENS", size: 58, y: 150, color: "#0080bc", weight: 700 }, { text: "33.calliope.lpr.eth", size: 96, y: 330 }, { text: "signed · logged · public", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#0080bc"), 3.0, 1.4),
+    };
+    const stationBuds = { l: makeEarbud(C.calliope), r: makeEarbud(C.selene) };
+    stations.add(stationBuds.l, stationBuds.r);
+    stationBuds.l.position.set(STATION_X[1], 1.15, 0); stationBuds.l.scale.setScalar(0.6);
+    stationBuds.r.position.set(STATION_X[2], 1.15, 0); stationBuds.r.scale.setScalar(0.6);
+    stationBuds.l.userData.tip.material = stationBuds.l.userData.tip.material.clone();
+    stationBuds.r.userData.tip.material = stationBuds.r.userData.tip.material.clone();
+    const CARD_Y = 3.0;
+    cards.watch.position.set(STATION_X[0], CARD_Y, 0.2);
+    cards.calliope.position.set(STATION_X[1], CARD_Y, 0.2);
+    cards.selene.position.set(STATION_X[2], CARD_Y, 0.2);
+    cards.approve.position.set(STATION_X[3], CARD_Y, 0.2);
+    cards.execute.position.set(STATION_X[4], CARD_Y, 0.2);
+    cards.record.position.set(STATION_X[5], CARD_Y, 0.2);
+    Object.values(cards).forEach((c) => stations.add(c));
+    // Station 5: vault door
+    const vault = new THREE.Group();
+    {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 0.3), new THREE.MeshStandardMaterial({ color: 0x5c6168, roughness: 0.5, metalness: 0.8 }));
+      frame.castShadow = true; vault.add(frame);
+      const door = new THREE.Group();
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.18, 64), mat.steel); disc.rotation.x = Math.PI / 2; door.add(disc);
+      for (let i = 0; i < 3; i++) {
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.08), new THREE.MeshStandardMaterial({ color: 0x2c2f36, roughness: 0.4, metalness: 0.6 }));
+        spoke.position.z = 0.16; spoke.rotation.z = (i * Math.PI) / 3; door.add(spoke);
+      }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 32), new THREE.MeshStandardMaterial({ color: 0x2c2f36, metalness: 0.6, roughness: 0.4 }));
+      hub.rotation.x = Math.PI / 2; hub.position.z = 0.18; door.add(hub);
+      door.position.z = 0.16; vault.add(door); vault.userData.door = door;
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 16), new THREE.MeshStandardMaterial({ color: 0x555555, emissive: 0x000000 }));
+      lamp.position.set(0.75, 0.75, 0.2); vault.add(lamp); vault.userData.lamp = lamp;
+    }
+    vault.position.set(STATION_X[4], 0.8, 0); vault.scale.setScalar(0.75); stations.add(vault);
+    // Station 6: ENS name plate (box with the record on its face)
+    const plate = new THREE.Group();
+    {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 0.12), new THREE.MeshStandardMaterial({ color: 0x0080bc, roughness: 0.4 }));
+      body.castShadow = true; plate.add(body);
+    }
+    plate.position.set(STATION_X[5], 0.95, 0);
+    // Ripple ring for the earbud tap (station 4)
+    const ripple = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.006, 12, 64), new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true }));
+    stations.add(ripple);
+    // Track along the floor joining the stations, an inked copy that fills behind the token, and the token itself
+    const trackCurve = new THREE.CatmullRomCurve3(STATION_X.map((x, i) => new THREE.Vector3(x, 0.03, -0.75 + (i % 2 ? 0.12 : -0.12))));
+    const trackBase = new THREE.Mesh(new THREE.TubeGeometry(trackCurve, 400, 0.035, 12), new THREE.MeshStandardMaterial({ color: 0xcfc9bf, roughness: 0.8 }));
+    const trackInk = new THREE.Mesh(new THREE.TubeGeometry(trackCurve, 400, 0.045, 12), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.5 }));
+    trackBase.receiveShadow = true; stations.add(trackBase, trackInk);
+    const token = new THREE.Group();
+    {
+      const d = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.07, 48), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.35, metalness: 0.2 }));
+      d.castShadow = true; token.add(d);
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.022, 12, 48), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.4 }));
+      r.rotation.x = Math.PI / 2; r.position.y = 0.04; token.add(r);
+    }
+    stations.add(token);
+
+    // Logos (shot 9): extruded from the real SVG files
+    const logoGroup = new THREE.Group(); studio.add(logoGroup);
+    const logos = {};
+    function extrudeSvg(data, opts) {
+      const g = new THREE.Group();
+      for (const path of data.paths) {
+        const fill = path.userData?.style?.fill;
+        if (!fill || fill === "none") continue;
+        let color = new THREE.Color().setStyle(fill);
+        if (opts.recolor) color = opts.recolor(fill, color);
+        const m = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.1 });
+        for (const shape of SVGLoader.createShapes(path)) {
+          const geo = new THREE.ExtrudeGeometry(shape, { depth: opts.depth, bevelEnabled: true, bevelThickness: opts.depth * 0.15, bevelSize: opts.depth * 0.1, bevelSegments: 3 });
+          const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; g.add(mesh);
+        }
+      }
+      const box = new THREE.Box3().setFromObject(g); const size = box.getSize(new THREE.Vector3());
+      const s = opts.height / size.y; g.scale.set(s, -s, s); // SVG y is down
+      const box2 = new THREE.Box3().setFromObject(g); const ctr = box2.getCenter(new THREE.Vector3());
+      const holder = new THREE.Group(); g.position.sub(ctr); holder.add(g);
+      return holder;
+    }
+
+    // ── Loading ──
+    const draco = new DRACOLoader(); draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
+    const gltfLoader = new GLTFLoader(); gltfLoader.setDRACOLoader(draco);
+    const svgLoader = new SVGLoader();
+    const loadGltf = (u) => new Promise((res, rej) => gltfLoader.load(u, res, undefined, rej));
+    const loadSvg = (u) => new Promise((res, rej) => svgLoader.load(u, res, undefined, rej));
+
+    function planarScreenUv(mesh) {
+      const g = mesh.geometry; g.computeBoundingBox(); const bb = g.boundingBox; const pos = g.attributes.position;
+      const w = bb.max.x - bb.min.x || 1, h = bb.max.y - bb.min.y || 1; const uv = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) { uv[i * 2] = (pos.getX(i) - bb.min.x) / w; uv[i * 2 + 1] = (pos.getY(i) - bb.min.y) / h; }
+      g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    }
+    function alignScreenToMinusZ(root, frontName, backName) {
+      const front = root.getObjectByName(frontName), back = root.getObjectByName(backName); if (!front || !back) return;
+      root.updateWorldMatrix(true, true); const fp = new THREE.Vector3(), bp = new THREE.Vector3();
+      front.getWorldPosition(fp); back.getWorldPosition(bp); if (fp.z > bp.z) root.rotation.y += Math.PI;
+    }
+    function normalise(obj, size, axis = "y") {
+      const box = new THREE.Box3().setFromObject(obj); const sz = box.getSize(new THREE.Vector3());
+      obj.scale.multiplyScalar(size / sz[axis]); const b2 = new THREE.Box3().setFromObject(obj);
+      obj.position.sub(b2.getCenter(new THREE.Vector3()));
+    }
+
+    let phoneProto, laptopProto, xbot, car;
+    const phones = {}; const men = {};
+
+    function makePhone() {
+      const inner = phoneProto.clone(true);
+      inner.traverse((c) => { if (c.isMesh) { c.castShadow = true; if (c.name.indexOf("front-glass") === 0) c.material = new THREE.MeshBasicMaterial({ map: phoneScr.tex, toneMapped: false }); } });
+      const holder = new THREE.Group(); holder.add(inner); return holder;
+    }
+    function makeMan() {
+      const m = SkeletonUtils.clone(xbot.scene);
+      m.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+      const mixer = new THREE.AnimationMixer(m);
+      const actions = {}; for (const clip of xbot.animations) actions[clip.name] = mixer.clipAction(clip);
+      const bones = {}; m.traverse((b) => { if (b.isBone) bones[b.name] = b; });
+      const holder = new THREE.Group(); holder.add(m);
+      return { holder, model: m, mixer, actions, bones };
+    }
+    // Rotate a bone about an axis given in world space (Mixamo legs have mirrored local axes).
+    const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion();
+    function rotateWorld(bone, axisWorld, angle) {
+      if (!bone) return;
+      bone.parent.updateWorldMatrix(true, false);
+      bone.parent.getWorldQuaternion(_pq);
+      const axis = axisWorld.clone().applyQuaternion(_pq.invert()).normalize();
+      bone.quaternion.premultiply(_q.setFromAxisAngle(axis, angle));
+      bone.updateMatrixWorld(true);
+    }
+    // The human (Quaternius "Man in Suit", CC0) has real Idle and Sitting clips.
+    const CLIP = { idle: "HumanArmature|Man_Idle", sit: "HumanArmature|Man_Sitting", stand: "HumanArmature|Man_Standing" };
+    const _hp = new THREE.Vector3(), _ws = new THREE.Vector3();
+    // Pose a man: one clip at a local time; seated men are lifted so their hips rest on the seat (seatHip, world y).
+    function pose(man, clip, time, { headDown = 0, armsForward = 0, nod = 0, turn = 0 } = {}) {
+      man.mixer.stopAllAction();
+      const a = man.actions[CLIP[clip]]; a.reset(); a.play(); man.mixer.setTime(time);
+      man.holder.updateMatrixWorld(true);
+      if (clip === "sit" && man.seatHip !== undefined) {
+        man.bones.Hips.getWorldPosition(_hp);
+        man.holder.parent.getWorldScale(_ws);
+        man.holder.position.y += (man.seatHip - _hp.y) / _ws.y;
+        man.holder.updateMatrixWorld(true);
+      }
+      const hq = man.holder.getWorldQuaternion(new THREE.Quaternion());
+      const side = new THREE.Vector3(1, 0, 0).applyQuaternion(hq), up = new THREE.Vector3(0, 1, 0);
+      const B = man.bones;
+      if (armsForward) {
+        for (const s of [".L", ".R"]) rotateWorld(B["UpperArm" + s], side, -armsForward);
+        for (const s of [".L", ".R"]) rotateWorld(B["LowerArm" + s], side, -armsForward * 0.45);
+      }
+      const head = headDown + nod;
+      if (head) { rotateWorld(B.Neck, side, head * 0.4); rotateWorld(B.Head, side, head * 0.6); }
+      if (turn) rotateWorld(B.Head, up, turn);
+      man.model.updateMatrixWorld(true);
+    }
+
+    const ready = (async () => {
+      await document.fonts.load(`700 60px Inter`).catch(() => {});
+      const [phoneG, lapG, xbotG, carG, hederaSvg, ensSvg, tachiSvg] = await Promise.all([
+        loadGltf("models/iphone.glb"), loadGltf("models/macbook.glb"), loadGltf("models/man.glb"), loadGltf("models/ferrari.glb"),
+        loadSvg("assets/logos/hedera.svg"), loadSvg("assets/logos/ens.svg"), loadSvg("assets/logos/tachi.svg"),
+      ]);
+      // phone prototype: 0.15 m tall, screen faces -Z
+      phoneProto = phoneG.scene;
+      phoneProto.traverse((c) => { if (c.isMesh && c.name.indexOf("front-glass") === 0) planarScreenUv(c); });
+      normalise(phoneProto, 0.15); alignScreenToMinusZ(phoneProto, "front-glass", "rear-window");
+      // laptop: 0.31 m wide
+      laptopProto = lapG.scene;
+      laptopProto.traverse((c) => { if (c.isMesh) { c.castShadow = true; if (c.name.replace(/\.\d+$/, "") === "display") { planarScreenUv(c); c.material = new THREE.MeshBasicMaterial({ map: lapScr.tex, toneMapped: false }); } } });
+      normalise(laptopProto, 0.31, "x");
+      // man: 1.8 m tall, feet on the ground
+      xbot = xbotG;
+      { xbot.scene.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(xbot.scene, true); const s = 1.78 / box.getSize(new THREE.Vector3()).y; xbot.scene.scale.multiplyScalar(s); }
+      // car: 4.5 m long
+      car = carG.scene;
+      car.traverse((c) => {
+        if (!c.isMesh) return; c.castShadow = true;
+        if (/body/i.test(c.name) || /paint/i.test(c.material?.name || "")) c.material = new THREE.MeshPhysicalMaterial({ color: 0x9aa0a8, metalness: 0.9, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
+      });
+      { const box = new THREE.Box3().setFromObject(car); const sz = box.getSize(new THREE.Vector3()); car.scale.multiplyScalar(4.5 / Math.max(sz.x, sz.z)); const b2 = new THREE.Box3().setFromObject(car); car.position.y -= b2.min.y; }
+      road.add(car);
+      men.car = makeMan(); men.car.seatHip = 0.36; car.add(men.car.holder);
+
+      // Desk shot set-up
+      const lap = laptopProto; lap.position.set(0, 0.75 + 0.11, -0.12); desk.add(lap);
+      phones.desk = makePhone(); desk.add(phones.desk);
+      men.desk = makeMan(); men.desk.seatHip = 0.58; men.desk.holder.rotation.y = Math.PI; men.desk.holder.position.set(0, 0, 0.72); desk.add(men.desk.holder);
+      // ear-bud on the desk man (shot 6)
+      men.desk.bud = makeEarbud(0xdddddd); men.desk.bud.scale.setScalar(0.022); desk.add(men.desk.bud);
+
+      // Meeting: our man + two colleagues
+      men.meet = makeMan(); men.meet.seatHip = 0.58; men.meet.holder.rotation.y = Math.PI; men.meet.holder.position.set(0.4, 0, 1.05); meet.add(men.meet.holder);
+      for (const [x, z, ry] of [[-0.9, -1.05, 0], [1.6, -1.05, 0]]) {
+        const o = makeMan(); o.seatHip = 0.58;
+        const shirt = [0x6d7f99, 0x9a7a62][(men.others || []).length];
+        o.model.traverse((c) => { if (c.isMesh && /shirt/i.test(c.material?.name || "")) { c.material = c.material.clone(); c.material.color.set(shirt); } });
+        o.holder.rotation.y = ry; o.holder.position.set(x, 0, z);
+        meet.add(o.holder); (men.others ||= []).push(o);
+      }
+      phones.meet = makePhone(); meet.add(phones.meet);
+      // chairs under everyone in the meeting
+      for (const [x, z, back] of [[0.4, 1.05, 1], [-0.9, -1.05, -1], [1.6, -1.05, -1]]) {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), mat.graphite); seat.position.set(x, 0.46, z + back * 0.03); seat.castShadow = true; meet.add(seat);
+        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.05), mat.graphite); bk.position.set(x, 0.78, z + back * 0.28); meet.add(bk);
+      }
+
+      // Studio: phone for station 1, man for station 4
+      phones.studio = makePhone(); studio.add(phones.studio);
+      men.studio = makeMan(); men.studio.holder.position.set(STATION_X[3], 0, 0); studio.add(men.studio.holder);
+      men.studio.bud = makeEarbud(C.calliope); men.studio.bud.scale.setScalar(0.03); studio.add(men.studio.bud);
+
+      // Logos
+      logos.hedera = extrudeSvg(hederaSvg, { height: 2.2, depth: 3 });
+      logos.ens = extrudeSvg(ensSvg, { height: 2.2, depth: 3 });
+      logos.tachi = extrudeSvg(tachiSvg, { height: 0.9, depth: 80, recolor: (fill, c) => (/^#?(fefefe|fff|white)/i.test(fill) ? new THREE.Color(0x0a0a0a) : c) });
+      for (const k of ["hedera", "ens", "tachi"]) logoGroup.add(logos[k]);
+      plate.clear(); plate.add(extrudeSvg(ensSvg, { height: 1.3, depth: 3 })); stations.add(plate);
+      // End mark: coin
+      const coin = new THREE.Group();
+      const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 64), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.35, metalness: 0.2 }));
+      c1.rotation.x = Math.PI / 2; c1.castShadow = true; coin.add(c1);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.05, 16, 64), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.4 }));
+      ring.position.z = 0.09; coin.add(ring);
+      studio.add(coin); logos.coin = coin;
+    })();
+    window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
+    window.__hf.buildReady["lpr-world"] = ready;
+
+    // ── Shots ──
+    function shotDesk(t) {
+      // laptop/phone positions
+      const ph = phones.desk;
+      // S1 0–4: phone face-up on the desk, dolly in; S2 4–6: wide; S5 10–13: phone stands up facing camera; S6 13–15.6: dive to ear
+      const lie = new THREE.Euler(Math.PI / 2, 0, 0.35 + Math.PI);
+      if (t < T.S5) {
+        ph.position.set(0.48, 0.755, 0.12); ph.rotation.copy(lie);
+        // buzz at 0.6 s and in S2
+        const buzz = (t > 0.6 && t < 1.0) || (t > 4.4 && t < 4.8) || (t > 5.2 && t < 5.6);
+        if (buzz) ph.rotation.z += Math.sin(t * 2 * Math.PI * 18) * 0.03;
+        drawPhone("alert", prog(t, 0.2, 3.6));
+      } else {
+        const k = p3(prog(t, T.S5, T.S5 + 0.8));
+        ph.position.set(lerp(0.48, 0.85, k), lerp(0.755, 0.95, k), lerp(0.12, 0.55, k));
+        ph.rotation.set(lerp(Math.PI / 2, 0.0, k), lerp(0, -2.31, k), lerp(0.35 + Math.PI, 0, k));
+        drawPhone(t > T.S5 + 0.5 ? "liquidated" : "alert", 1);
+      }
+      // the man
+      const m = men.desk;
+      if (t < T.S5) pose(m, "sit", 0.4, { headDown: 0.2 + Math.sin(t * 1.3) * 0.03, armsForward: 0.85 });
+      else if (t < T.S6) pose(m, "sit", 0.4, { headDown: 0.2 + 0.45 * p3(prog(t, T.S5 + 0.4, T.S5 + 1.6)), armsForward: lerp(0.85, 0.3, p3(prog(t, T.S5 + 0.4, T.S5 + 1.6))) });
+      else pose(m, "sit", 0.4, { headDown: 0.25, armsForward: 0.4 });
+      // earbud in his left ear from shot 6
+      const head = m.bones.Head; const hp = new THREE.Vector3(); const hq = new THREE.Quaternion();
+      head.getWorldPosition(hp); head.getWorldQuaternion(hq);
+      const off = new THREE.Vector3(0.085, 0.06, 0.0).applyQuaternion(hq);
+      m.bud.position.copy(hp).add(off); m.bud.quaternion.copy(hq); m.bud.visible = t >= T.S6 - 0.001 || true;
+      // camera
+      if (t < T.S2) {
+        const k = p3(prog(t, 0, 4));
+        camera.position.copy(lerpV(v3(0.95, 0.98, 0.42), v3(0.62, 0.95, 0.26), k)); camera.lookAt(0.48, 0.76, 0.12); camera.fov = 35;
+      } else if (t < T.S5) {
+        const k = p3(prog(t, T.S2, T.S3));
+        camera.position.copy(lerpV(v3(2.3, 1.45, 1.4), v3(2.6, 1.55, 1.75), k)); camera.lookAt(0.1, 0.9, 0.35); camera.fov = 38;
+      } else if (t < T.S6) {
+        const k = p3(prog(t, T.S5, T.S6));
+        camera.position.copy(lerpV(v3(1.6, 1.1, 1.15), v3(1.42, 1.05, 1.02), k)); camera.lookAt(0.55, 0.97, 0.5); camera.fov = 34;
+      } else {
+        const k = p3(prog(t, T.S6, T.STUDIO));
+        const target = m.bud.position.clone();
+        const start = v3(-1.1, 1.3, 1.2), end = target.clone().add(v3(0.12, 0.02, 0.02));
+        camera.position.copy(lerpV(start, end, k)); camera.lookAt(target); camera.fov = lerp(36, 30, k);
+      }
+      camera.updateProjectionMatrix();
+      return desk;
+    }
+
+    function shotRoad(t) {
+      const lt = t - T.S3; const speed = 22;
+      laneDashes.forEach((d, i) => { d.position.z = 20 - ((i * 5 + lt * speed) % 200); });
+      lamps.forEach((g, i) => { g.position.z = 20 - ((i * 25 + lt * speed) % 200); });
+      car.position.set(0, 0, 0); car.rotation.y = Math.PI;
+      car.traverse((c) => { if (/wheel/i.test(c.name) && !c.isMesh) c.rotation.x = -lt * speed / 0.34; });
+      // driver: seated, hands forward on the wheel (car is scaled, so undo its scale on the holder)
+      const cs = car.scale.x; men.car.holder.scale.setScalar(1 / cs); men.car.holder.position.x = 0.38 / cs; men.car.holder.position.z = 0.1 / cs;
+      pose(men.car, "sit", 0.4, { armsForward: 1.05 });
+      const k = p3(prog(t, T.S3, T.S4));
+      camera.position.copy(lerpV(v3(3.6, 1.0, -3.0), v3(3.2, 1.2, 2.0), k)); camera.lookAt(0, 0.7, lerp(-1, 0.5, k)); camera.fov = 38;
+      camera.updateProjectionMatrix();
+      return road;
+    }
+
+    function shotMeet(t) {
+      const lt = t - T.S4;
+      pose(men.meet, "sit", 0.4, { armsForward: 0.45, headDown: 0.05 });
+      men.others.forEach((o, i) => pose(o, "sit", 0.4 + i * 0.3, { armsForward: 0.35, turn: i ? 0 : Math.sin(lt * 2.2) * 0.25, nod: i ? Math.max(0, Math.sin(lt * 3.1)) * 0.18 : 0 }));
+      const ph = phones.meet; ph.position.set(0.15, 0.785, 0.4); ph.rotation.set(-Math.PI / 2, 0, 0.2);
+      if ((lt > 0.4 && lt < 0.8) || (lt > 1.2 && lt < 1.6)) ph.rotation.z += Math.sin(t * 2 * Math.PI * 18) * 0.03;
+      const k = p3(prog(t, T.S4, T.S5));
+      camera.position.copy(lerpV(v3(-2.4, 1.6, 1.4), v3(-2.0, 1.45, 1.1), k)); camera.lookAt(0.0, 0.85, 0.2); camera.fov = 40;
+      camera.updateProjectionMatrix();
+      return meet;
+    }
+
+    function shotStudio(t) {
+      // visibility per window
+      const inBuds = t < T.S8;
+      budL.visible = budR.visible = inBuds;
+      stations.visible = t >= T.S8 - 0.5 && t < T.S9 + 0.6;
+      phones.studio.visible = stations.visible; men.studio.holder.visible = stations.visible; men.studio.bud.visible = stations.visible;
+      logoGroup.visible = t >= T.S9 && t < T.S10 + 0.4;
+      logos.coin.visible = t >= T.S10 - 0.2;
+
+      if (t < T.S8) {
+        // Shot 6 tail (15.6–17): one hero earbud rotating; shot 7: splits into two, tips colour
+        const split = p3(prog(t, T.S7 + 0.3, T.S7 + 1.6));
+        const tint = prog(t, T.S7 + 1.2, T.S7 + 2.0);
+        budL.position.set(lerp(0, -1.6, split), 1.6, 0); budR.position.set(lerp(0, 1.6, split), 1.6, 0);
+        budR.rotation.set(0, Math.PI + 0.3 - split * 0.3, 0); budL.rotation.set(0, lerp(0.6, 0.3, split) + (t - T.STUDIO) * 0.25 * (1 - split), 0);
+        budR.visible = split > 0.001;
+        budL.userData.tip.material.color.copy(new THREE.Color(0xdddddd).lerp(new THREE.Color(C.calliope), tint));
+        budR.userData.tip.material.color.copy(new THREE.Color(0xdddddd).lerp(new THREE.Color(C.selene), tint));
+        const k = p3(prog(t, T.STUDIO, T.S7));
+        camera.position.copy(lerpV(v3(0.9, 1.75, 2.0), v3(0, 1.7, 6.2), t < T.S7 ? k : 1)); camera.lookAt(0, 1.45, 0); camera.fov = 34;
+      } else if (t < T.S9) {
+        // Shot 8: one flow. A token rides the track; each station activates as it arrives; the camera glides with it.
+        const u = clamp01((t - FLOW_START) / (FLOW_END - FLOW_START));
+        const tp = trackCurve.getPointAt(u);
+        token.position.set(tp.x, 0.1, tp.z); token.rotation.y = -u * 18;
+        const idx = trackInk.geometry.index; trackInk.geometry.setDrawRange(0, Math.floor((idx.count / 6) * u) * 6);
+        const camX = Math.min(15.2, Math.max(2.6, tp.x + 1.0));
+        camera.position.set(camX, 2.3, 8.0); camera.lookAt(camX, 1.75, 0); camera.fov = 36;
+        const on = (i) => prog(t, reach(i), reach(i) + 0.8);
+        // 1 watch: the phone shows the loan
+        const ph = phones.studio; ph.position.set(STATION_X[0], 0.95, 0.2); ph.rotation.set(0, Math.PI, 0); ph.scale.setScalar(9);
+        drawPhone("watch", 1);
+        // 2, 3: the agents' earbuds take their colour as the token arrives
+        stationBuds.l.rotation.y = 0.5; stationBuds.r.rotation.y = Math.PI - 0.5;
+        stationBuds.l.userData.tip.material.color.copy(new THREE.Color(0xdddddd).lerp(new THREE.Color(C.calliope), on(1)));
+        stationBuds.r.userData.tip.material.color.copy(new THREE.Color(0xdddddd).lerp(new THREE.Color(C.selene), on(2)));
+        stationBuds.l.position.y = 1.15 + Math.sin(prog(t, reach(1), reach(1) + 0.6) * Math.PI) * 0.15;
+        stationBuds.r.position.y = 1.15 + Math.sin(prog(t, reach(2), reach(2) + 0.6) * Math.PI) * 0.15;
+        // 4: the man nods and taps
+        const t4 = t - reach(3);
+        pose(men.studio, "idle", (t - T.S8) % 4, { nod: t4 > 0 && t4 < 1.6 ? Math.max(0, Math.sin(t4 * Math.PI * 2.5)) * 0.35 : 0 });
+        const head = men.studio.bones.Head; const hp = new THREE.Vector3(), hq = new THREE.Quaternion();
+        head.getWorldPosition(hp); head.getWorldQuaternion(hq);
+        men.studio.bud.position.copy(hp).add(new THREE.Vector3(0.085, 0.06, 0).applyQuaternion(hq)); men.studio.bud.quaternion.copy(hq);
+        const rk = prog(t4, 0.4, 1.2); ripple.visible = rk > 0 && rk < 1;
+        ripple.position.copy(men.studio.bud.position).add(v3(0.06, 0, 0)); ripple.rotation.y = Math.PI / 2;
+        ripple.scale.setScalar(1 + rk * 2.5); ripple.material.opacity = 1 - rk;
+        // 5: the vault locks, its lamp turns green
+        const t5 = t - reach(4);
+        vault.userData.door.rotation.z = -p3(prog(t5, 0.1, 0.8)) * Math.PI * 0.75;
+        const lit = t5 > 0.8; vault.userData.lamp.material.color.set(lit ? C.ok : 0x555555); vault.userData.lamp.material.emissive.set(lit ? C.ok : 0x000000);
+        // 6: the ENS record block turns to face us
+        plate.rotation.y = (1 - p3(on(5))) * 1.4;
+        // every card springs in when the token reaches its station
+        const cardIn = (i) => 1.0 * Math.max(0.001, spring(prog(t, reach(i) - 0.05, reach(i) + 1.0)));
+        cards.watch.scale.setScalar(cardIn(0)); cards.calliope.scale.setScalar(cardIn(1)); cards.selene.scale.setScalar(cardIn(2)); cards.approve.scale.setScalar(cardIn(3));
+        cards.execute.scale.setScalar(cardIn(4)); cards.record.scale.setScalar(cardIn(5));
+      } else if (t < T.S10) {
+        // Shot 9: three logos land one after another, the camera holds
+        const lt = t - T.S9;
+        const keys = ["hedera", "ens", "tachi"]; const xs = [-4.0, -0.6, 3.4];
+        keys.forEach((k, i) => {
+          const land = spring(prog(lt, i * 0.12, i * 0.12 + 1.1));
+          logos[k].position.set(xs[i], lerp(6, 1.5, Math.min(1, land)) , 0);
+          logos[k].rotation.y = (1 - Math.min(1, land)) * 1.2 + Math.sin(lt * 0.8 + i) * 0.06;
+          logos[k].visible = true;
+        });
+        camera.position.set(0, 1.7, 11); camera.lookAt(0, 1.4, 0); camera.fov = 34;
+      } else {
+        // Shot 10: two earbuds and a coin assemble into the L+R mark
+        const lt = t - T.S10;
+        const k = p3(prog(lt, 0, 1.4));
+        budL.visible = budR.visible = true;
+        budL.userData.tip.material.color.set(C.calliope); budR.userData.tip.material.color.set(C.selene);
+        budL.position.set(lerp(-5, -1.35, k), lerp(3, 1.95, k), 0); budR.position.set(lerp(5, 1.35, k), lerp(3, 1.95, k), 0);
+        budL.rotation.set(0, lerp(1.4, 0.15, k), 0); budR.rotation.set(0, Math.PI - lerp(1.4, 0.15, k), 0);
+        budL.scale.setScalar(0.9); budR.scale.setScalar(0.9);
+        const ck = spring(prog(lt, 0.6, 1.8));
+        logos.coin.position.set(0, lerp(5, 1.05, Math.min(1, ck)), 0.1); logos.coin.scale.setScalar(1.15);
+        camera.position.set(0, 1.6, 7.6); camera.lookAt(0, 1.45, 0); camera.fov = 34;
+      }
+      camera.updateProjectionMatrix();
+      return studio;
+    }
+
+    let built = false;
+    ready.then(() => { built = true; renderAt(lastT); });
+    let lastT = 0;
+    function renderAt(t) {
+      lastT = t;
+      if (!built) return;
+      let scene;
+      if (t < T.S3) scene = shotDesk(t);
+      else if (t < T.S4) scene = shotRoad(t);
+      else if (t < T.S5) scene = shotMeet(t);
+      else if (t < T.STUDIO) scene = shotDesk(t);
+      else scene = shotStudio(t);
+      renderer.render(scene, camera);
+    }
+
+    const state = { t: 0 };
+    const tl = gsap.timeline({ paused: true });
+    tl.to(state, { t: T.END, duration: T.END, ease: "none", onUpdate: () => renderAt(state.t) }, 0);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["world"] = tl;
+    window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+  </script>
+</template>
