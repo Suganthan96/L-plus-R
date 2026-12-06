@@ -29,12 +29,6 @@ export default function ShopApp() {
                             <div className="rich-text text-theme-body t5">
                               <p>
                                 The agents live on an always-on server, not in the browser. They keep watching when the PWA is closed, when the phone is off, and when you're asleep.
-                                <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="personalized-search-in-the-shop-app" data-tooltip="Learn more" aria-describedby="_R_aqratbut35_" href="#">
-                                  Railway / Fly.io
-                                </a>
-                                <span id="_R_aqratbut35_" hidden>
-                                  Learn more
-                                </span>
                                 No free-tier sleep. The server is always running.
                               </p>
                             </div>
@@ -49,126 +43,6 @@ export default function ShopApp() {
                     </div>
                     <div className="content-container md:pb-0 mt-40 md:mt-56 pb-32 sm:pb-64">
                       <div className="grid grid-cols-6 md:grid-cols-12 gap-x-grid-gutter sm:gap-x-grid-gutter-sm gap-y-44 md:gap-y-40 hover-grid">
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:0]" id="online-to-in-person-with-the-shop-app" data-component-name="product" data-component-extra-product-handle="online-to-in-person-with-the-shop-app" aria-labelledby="_R_datbut35_">
-                          <div className="col-span-full">
-                            <div className="media-wrapper relative overflow-hidden aspect-4/3">
-                              <div className="video-content w-full size-full">
-                                <div className="relative w-full max-w-full animate-show-media h-full">
-                                  <div className="absolute left-0 top-0 size-full block" aria-hidden="true">
-                                    <img alt="Approval page: the agents speak only when the loan is in danger" decoding="async" loading="lazy" sizes="(min-width: 1920px) 560px, (min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" src="/shots/approve.jpg" width="100" className="block max-h-full max-w-full absolute left-0 top-0 pointer-events-none size-full object-cover object-left-top" style={{"width": "100%"} as React.CSSProperties} />
-                                  </div>
-                                </div>
-                                <button aria-label="Play video: Online to in person with the Railway / Fly.io app" aria-haspopup="dialog" data-component-name="cta-open-video-modal" data-transition-id="online-to-in-person-with-the-shop-app" className="video-play-trigger group flex absolute inset-0 items-center justify-center overflow-hidden outline-none">
-                                  <span className="video-play-circle relative flex items-center justify-center overflow-hidden rounded-full size-48 md:size-80 drop-shadow-[0px_8px_5px_rgba(0,0,0,0.04)] sm:not-touch-device:group-hover:drop-shadow-none group-focus-visible:ring-2 group-focus-visible:ring-theme-focus-ring">
-                                    <span className="video-play-fill flex items-center justify-center bg-w100 sm:not-touch-device:group-hover:bg-b100 sm:group-focus-visible:bg-b100">
-                                      <div className="block place-content-center place-items-center [&>svg]:mx-auto video-play-icon text-b100 sm:not-touch-device:group-hover:text-w100 sm:group-focus-visible:text-w100" aria-hidden="true">
-                                        <svg viewBox="0 0 24 24" fill="none" className="size-[28px] md:size-[48px]" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-                                          <path d="M23.4 11.6536C23.6667 11.8076 23.6667 12.1925 23.4 12.3464L6.6 22.0459C6.33333 22.1999 6 22.0074 6 21.6995L6 2.30051C6 1.99259 6.33333 1.80014 6.6 1.9541L23.4 11.6536Z" fill="currentColor" />
-                                        </svg>
-                                      </div>
-                                    </span>
-                                  </span>
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_datbut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_ddatbut35_" data-component-extra-is-auth="false" href="#">
-                                Online to in person with the Railway / Fly.io app
-                              </a>
-                              <span id="_R_ddatbut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  An HCS message is written every 10 minutes proving the agents are alive. status.&lt;root&gt;.eth also reflects the last heartbeat and current health factors.
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="online-to-in-person-with-the-shop-app" data-tooltip="Learn more" aria-describedby="_R_lldatbut35_" href="#">
-                                    Railway / Fly.io
-                                  </a>
-                                  <span id="_R_lldatbut35_" hidden>
-                                    Learn more
-                                  </span>
-                                  to your retail store. Get discovered, offer in-store pickup, and easy returns.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:1]" id="shop-skill-for-personal-ai-agents" data-component-name="product" data-component-extra-product-handle="shop-skill-for-personal-ai-agents" aria-labelledby="_R_latbut35_">
-                          <div className="col-span-full">
-                            <div className="media-wrapper relative overflow-hidden aspect-4/3">
-                              <div className="video-content w-full size-full">
-                                <div className="relative w-full max-w-full animate-show-media h-full">
-                                  <img alt="L+R dashboard: two guardians watching one live loan on Hedera testnet" decoding="async" height="75" loading="lazy" sizes="(min-width: 1920px) 560px, (min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" src="/shots/dash-hero.jpg" width="100" className="absolute left-0 top-0 size-full block object-cover object-left-top" draggable="false" style={{"width": "100%", "aspectRatio": "800/600"} as React.CSSProperties} />
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_latbut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Learn more" aria-describedby="_R_dlatbut35_" data-component-extra-is-auth="false" href="#">
-                                Railway / Fly.io skill for personal AI agents
-                              </a>
-                              <span id="_R_dlatbut35_" hidden>
-                                Learn more
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Railway / Fly.iopers using OpenClaw, Hermes, and other AI agents can discover products across L+R and approve purchases through
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="shop-skill-for-personal-ai-agents" data-tooltip="Learn more" aria-describedby="_R_lllatbut35_" href="#">
-                                    Railway / Fly.io
-                                  </a>
-                                  <span id="_R_lllatbut35_" hidden>
-                                    Learn more
-                                  </span>
-                                  .
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:2]" id="blocks-in-shop-editor" data-component-name="product" data-component-extra-product-handle="blocks-in-shop-editor" aria-labelledby="_R_tatbut35_">
-                          <div className="col-span-full">
-                            <div className="media-wrapper relative overflow-hidden aspect-4/3">
-                              <div className="video-content w-full size-full">
-                                <div data-viewable-component="true" data-component-name="rive-container" className="relative w-full max-w-full animate-show-media h-full">
-                                  <div className="absolute left-0 top-0 size-full block" aria-hidden="true">
-                                    <img alt="Decision 32: no reply in 120 seconds, the agents repaid the $5 no-human maximum" decoding="async" loading="lazy" sizes="(min-width: 1920px) 560px, (min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" src="/shots/d32-top.jpg" width="100" className="block max-h-full max-w-full absolute left-0 top-0 pointer-events-none size-full object-cover object-left-top" style={{"width": "100%"} as React.CSSProperties} />
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_tatbut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_dtatbut35_" data-component-extra-is-auth="false" href="#">
-                                Blocks in Railway / Fly.io Editor
-                              </a>
-                              <span id="_R_dtatbut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Even when the PWA is closed, Web Push wakes it. A notification opens straight into the approval screen. Works on Android and desktop Chrome.
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="blocks-in-shop-editor" data-tooltip="Learn more" aria-describedby="_R_lltatbut35_" href="#">
-                                    Railway / Fly.io
-                                  </a>
-                                  <span id="_R_lltatbut35_" hidden>
-                                    Learn more
-                                  </span>
-                                  
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
                       </div>
                     </div>
                     <div className="content-container md:pt-32 md:pb-0 md:mt-56">
@@ -176,122 +50,13 @@ export default function ShopApp() {
                         <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:0]" id="demand-and-inventory-alerts-on-shop-product-pages" data-component-name="product" data-component-extra-product-handle="demand-and-inventory-alerts-on-shop-product-pages" aria-labelledby="_R_fatbut35_">
                           <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
                             <h3 className="text-theme-heading t5" id="_R_fatbut35_">
-                              iOS background note
+                              Best on Mac and Android
                             </h3>
                             <div className="flex flex-col gap-12">
                               <div className="rich-text text-theme-body t5">
                                 <p>
-                                  iOS kills background audio and push is unreliable. Record the demo on Mac or Android. The on-screen buttons work as a fallback on any device.
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="demand-and-inventory-alerts-on-shop-product-pages" data-tooltip="Learn more" aria-describedby="_R_1bafatbut35_" href="#">
-                                    Railway / Fly.io
-                                  </a>
-                                  <span id="_R_1bafatbut35_" hidden>
-                                    Learn more
-                                  </span>
+                                  iOS limits background audio and push, so earbud taps and voice approvals are most reliable on Mac or Android. The on-screen buttons work on any device.
                                   
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:1]" id="merchandised-categories-in-the-shop-app-and-web" data-component-name="product" data-component-extra-product-handle="merchandised-categories-in-the-shop-app-and-web" aria-labelledby="_R_natbut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_natbut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="About the architecture" aria-describedby="_R_qnatbut35_" data-component-extra-is-auth="false" href="#">
-                                Optional Telegram channel
-                              </a>
-                              <span id="_R_qnatbut35_" hidden>
-                                About the architecture
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Railway / Fly.iopers can browse products and brands curated by category to find what they're looking for in
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="merchandised-categories-in-the-shop-app-and-web" data-tooltip="Learn more" aria-describedby="_R_1banatbut35_" href="#">
-                                    Railway / Fly.io
-                                  </a>
-                                  <span id="_R_1banatbut35_" hidden>
-                                    Learn more
-                                  </span>
-                                  .
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:2]" id="posts-in-shop-home-feed-following-feed-and-stores" data-component-name="product" data-component-extra-product-handle="posts-in-shop-home-feed-following-feed-and-stores" aria-labelledby="_R_vatbut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_vatbut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_qvatbut35_" data-component-extra-is-auth="false" href="#">
-                                Posts in the Railway / Fly.io app
-                              </a>
-                              <span id="_R_qvatbut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Create posts that get seen by active shoppers in the home feed, their following feeds, and on your store in
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="posts-in-shop-home-feed-following-feed-and-stores" data-tooltip="Learn more" aria-describedby="_R_1bavatbut35_" href="#">
-                                    Railway / Fly.io
-                                  </a>
-                                  <span id="_R_1bavatbut35_" hidden>
-                                    Learn more
-                                  </span>
-                                  .
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:0]" id="seamless-shop-sign-in-and-account-experience" data-component-name="product" data-component-extra-product-handle="seamless-shop-sign-in-and-account-experience" aria-labelledby="_R_17atbut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_17atbut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_r7atbut35_" data-component-extra-is-auth="false" href="#">
-                                Seamless Railway / Fly.io sign-in and account experience
-                              </a>
-                              <span id="_R_r7atbut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="seamless-shop-sign-in-and-account-experience" data-tooltip="Learn more" aria-describedby="_R_rb7atbut35_" href="#">
-                                    Railway / Fly.io
-                                  </a>
-                                  <span id="_R_rb7atbut35_" hidden>
-                                    Learn more
-                                  </span>
-                                  sign-in works with more customer accounts and features are consistent across sign-in experiences.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:1]" id="shop-minis-in-home-feed-navigation-and-product-pages" data-component-name="product" data-component-extra-product-handle="shop-minis-in-home-feed-navigation-and-product-pages" aria-labelledby="_R_1fatbut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_1fatbut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Learn more" aria-describedby="_R_rfatbut35_" data-component-extra-is-auth="false" href="#">
-                                Railway / Fly.io Minis across the app
-                              </a>
-                              <span id="_R_rfatbut35_" hidden>
-                                Learn more
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Railway / Fly.iopers can interact with
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="shop-minis-in-home-feed-navigation-and-product-pages" data-tooltip="Build a Mini" aria-describedby="_R_1bbfatbut35_" href="#shop-minis-in-more-parts-of-shop" data-discover="true">
-                                    Railway / Fly.io Minis
-                                  </a>
-                                  <span id="_R_1bbfatbut35_" hidden>
-                                    Build a Mini
-                                  </span>
-                                  from the home feed, top navigation, and product pages, so more of your products show up in new ways.
                                 </p>
                               </div>
                             </div>

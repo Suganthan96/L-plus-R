@@ -98,78 +98,10 @@ export default function Sidekick() {
                             </div>
                           </div>
                         </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:2]" id="follow-up-questions-from-sidekick" data-component-name="product" data-component-extra-product-handle="follow-up-questions-from-sidekick" aria-labelledby="_R_tat9et35_">
-                          <div className="col-span-full">
-                            <div className="media-wrapper relative overflow-hidden aspect-4/3">
-                              <div className="video-content w-full size-full">
-                                <div data-viewable-component="true" data-component-name="rive-container" className="relative w-full max-w-full animate-show-media h-full">
-                                  <div className="absolute left-0 top-0 size-full block" aria-hidden="true">
-                                    <img alt="Decision records: executed, expired and vetoed actions with signatures and HCS links" decoding="async" loading="lazy" sizes="(min-width: 1920px) 560px, (min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" src="/shots/dash-decisions.jpg" width="100" className="block max-h-full max-w-full absolute left-0 top-0 pointer-events-none size-full object-cover object-left-top" style={{"width": "100%"} as React.CSSProperties} />
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_tat9et35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_dtat9et35_" data-component-extra-is-auth="false" href="#">
-                                Random phrase, every time
-                              </a>
-                              <span id="_R_dtat9et35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  A new random phrase is generated each approval — 'approve silver moon 47' — so a recording of an old approval always fails.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
                       </div>
                     </div>
                     <div className="content-container md:pt-32 md:pb-0 md:mt-56">
                       <div className="text-card-grid grid grid-cols-6 md:grid-cols-12 gap-x-grid-gutter sm:gap-x-grid-gutter-sm gap-y-48 md:gap-y-64 pt-40 md:pt-0 border-t border-w10 md:border-t-0">
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:0]" id="multi-task-with-sidekick" data-component-name="product" data-component-extra-product-handle="multi-task-with-sidekick" aria-labelledby="_R_fat9et35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_fat9et35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_qfat9et35_" data-component-extra-is-auth="false" href="#">
-                                Device-local voice ID
-                              </a>
-                              <span id="_R_qfat9et35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Your voiceprint is verified on-device using SpeechBrain. It never goes on-chain — chains are public, voice is biometric, and cloning is cheap.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:1]" id="improved-editing-for-sidekick-generated-apps" data-component-name="product" data-component-extra-product-handle="improved-editing-for-sidekick-generated-apps" aria-labelledby="_R_nat9et35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_nat9et35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_qnat9et35_" data-component-extra-is-auth="false" href="#">
-                                On-screen buttons for demos
-                              </a>
-                              <span id="_R_qnat9et35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Every approval also works via on-screen buttons. Judges can run the full live demo without earbuds.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
                         <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:2]" id="sidekick-everywhere-in-the-shopify-app" data-component-name="product" data-component-extra-product-handle="sidekick-everywhere-in-the-shopify-app" aria-labelledby="_R_vat9et35_">
                           <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
                             <h3 className="text-theme-heading t5" id="_R_vat9et35_">
@@ -203,32 +135,6 @@ export default function Sidekick() {
                               <div className="rich-text text-theme-body t5">
                                 <p>
                                   Any rescue over $100 also requires an EIP-712 signature from your main wallet — a second factor the agent server never holds.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:1]" id="automation-tests-with-sidekick" data-component-name="product" data-component-extra-product-handle="automation-tests-with-sidekick" aria-labelledby="_R_1fat9et35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_1fat9et35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_rfat9et35_" data-component-extra-is-auth="false" href="#">
-                                Known limits
-                              </a>
-                              <span id="_R_rfat9et35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Using the Bluetooth mic switches buds to mono call mode — stereo is for listening, and the laptop mic is the fallback for the voice phrase.
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="automation-tests-with-sidekick" data-tooltip="" aria-describedby="_R_1bbfat9et35_" href="#">
-                                    
-                                  </a>
-                                  <span id="_R_1bbfat9et35_" hidden>
-                                    
-                                  </span>
-                                  automations with Sidekick, and verify your logic works.
                                 </p>
                               </div>
                             </div>

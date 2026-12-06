@@ -77,48 +77,6 @@ export default function Finance() {
                             </div>
                           </div>
                         </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:1]" id="cash-in-shopify-balance" data-component-name="product" data-component-extra-product-handle="cash-in-shopify-balance" aria-labelledby="_R_latcut35_">
-                          <div className="col-span-full">
-                            <div className="media-wrapper relative overflow-hidden aspect-4/3">
-                              <div className="video-content w-full size-full">
-                                <div className="relative w-full max-w-full animate-show-media h-full">
-                                  <img alt="GuardianGuard policy v1: $50 per action, $5 without a human, $200 a day" decoding="async" height="75" loading="lazy" sizes="(min-width: 1920px) 560px, (min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" src="/shots/dash-policy.jpg" width="100" className="absolute left-0 top-0 size-full block object-cover object-left-top" draggable="false" style={{"width": "100%", "aspectRatio": "800/600"} as React.CSSProperties} />
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_latcut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_dlatcut35_" data-component-extra-is-auth="false" href="#">
-                                Cash in GitHub
-                              </a>
-                              <span id="_R_dlatcut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  GuardianGuard and BtcLoanVault compiled with foundry, evm_version = cancun. Unit and fuzz tests for every guard rule, plus one test per demo scene.
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="cash-in-shopify-balance" data-tooltip="Learn more" aria-describedby="_R_lllatcut35_" href="#">
-                                    GitHub
-                                  </a>
-                                  <span id="_R_lllatcut35_" hidden>
-                                    Learn more
-                                  </span>
-                                  
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="cash-in-shopify-balance" data-tooltip="" aria-describedby="_R_15llatcut35_" href="#">
-                                    
-                                  </a>
-                                  <span id="_R_15llatcut35_" hidden>
-                                    
-                                  </span>
-                                  . US only.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
                         <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:2]" id="funding-paid-with-shopify-payments" data-component-name="product" data-component-extra-product-handle="funding-paid-with-shopify-payments" aria-labelledby="_R_tatcut35_">
                           <div className="col-span-full">
                             <div className="media-wrapper relative overflow-hidden aspect-4/3">
@@ -149,13 +107,6 @@ export default function Finance() {
                                     Learn more
                                   </span>
                                   
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="funding-paid-with-shopify-payments" data-tooltip="Learn more" aria-describedby="_R_15ltatcut35_" href="#">
-                                    L+R Payments
-                                  </a>
-                                  <span id="_R_15ltatcut35_" hidden>
-                                    Learn more
-                                  </span>
-                                  
                                 </p>
                               </div>
                             </div>
@@ -169,7 +120,7 @@ export default function Finance() {
                           <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
                             <h3 className="text-theme-heading t5" id="_R_fatcut35_">
                               <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_dfatcut35_" data-component-extra-is-auth="false" href="#">
-                                @hashgraph/hedera-agent-kit with Hooks and Policies. Used as the guardrail layer that blocks a tool call before it reaches the guard contract.ment control for  flex account
+                                Groq for both agents
                               </a>
                               <span id="_R_dfatcut35_" hidden>
                                 Read help doc
@@ -179,51 +130,6 @@ export default function Finance() {
                               <div className="rich-text text-theme-body t5">
                                 <p>
                                   Groq inference for both agents. Groq Whisper for speech-to-text. Free tier to start, OpenAI-compatible, JSON mode and tool calling. Sub-second latency.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:1]" id="shopify-capital-available-in-france" data-component-name="product" data-component-extra-product-handle="shopify-capital-available-in-france" aria-labelledby="_R_natcut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_natcut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_dnatcut35_" data-component-extra-is-auth="false" href="#">
-                                 available in France
-                              </a>
-                              <span id="_R_dnatcut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Businesses in France can access flexible funding with automatic repayment through daily sales.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:2]" id="domestic-wire-transfers-from-shopify-balance" data-component-name="product" data-component-extra-product-handle="domestic-wire-transfers-from-shopify-balance" aria-labelledby="_R_vatcut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_vatcut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_dvatcut35_" data-component-extra-is-auth="false" href="#">
-                                Domestic wire transfers
-                              </a>
-                              <span id="_R_dvatcut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Send domestic wire transfers to vendors from
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="domestic-wire-transfers-from-shopify-balance" data-tooltip="Learn more" aria-describedby="_R_llvatcut35_" href="#">
-                                    GitHub
-                                  </a>
-                                  <span id="_R_llvatcut35_" hidden>
-                                    Learn more
-                                  </span>
-                                  for $10 per transfer. US only.
                                 </p>
                               </div>
                             </div>

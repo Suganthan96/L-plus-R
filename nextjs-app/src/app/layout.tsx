@@ -9,6 +9,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-color-mode="dark" className="lenis">
       <head>
+        <link rel="icon" href="/logo.svg" type="image/svg+xml" />
         <link rel="stylesheet" href="/styles/tailwind_voc3ofbk.css" />
         <link rel="stylesheet" href="/styles/fonts_latin_hwnc9bw_.css" />
         <link rel="stylesheet" href="/styles/inline_styles.css" />

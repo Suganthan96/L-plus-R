@@ -79,34 +79,6 @@ export default function Marketing() {
                             </div>
                           </div>
                         </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:1]" id="simplified-setup-and-bidding-in-shop-campaigns" data-component-name="product" data-component-extra-product-handle="simplified-setup-and-bidding-in-shop-campaigns" aria-labelledby="_R_lataut35_">
-                          <div className="col-span-full">
-                            <div className="media-wrapper relative overflow-hidden aspect-4/3">
-                              <div className="video-content w-full size-full">
-                                <div className="relative w-full max-w-full animate-show-media h-full">
-                                  <img alt="Signed ENS records for decision 32 with verified agent signatures" decoding="async" height="75" loading="lazy" sizes="(min-width: 1920px) 560px, (min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" src="/shots/d32-evidence.jpg" width="100" className="absolute left-0 top-0 size-full block object-cover object-left-top" draggable="false" style={{"width": "100%", "aspectRatio": "800/600"} as React.CSSProperties} />
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_lataut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_dlataut35_" data-component-extra-is-auth="false" href="#">
-                                Simplified setup and bidding in 
-                              </a>
-                              <span id="_R_dlataut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Agent registration (ENSIP-25), context and endpoints (ENSIP-26), class and schema (ENSIP-27), and EIP-712 owned-account proofs (ENSIP-28) are all set.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
                         <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:2]" id="whatsapp-marketing-channel" data-component-name="product" data-component-extra-product-handle="whatsapp-marketing-channel" aria-labelledby="_R_tataut35_">
                           <div className="col-span-full">
                             <div className="media-wrapper relative overflow-hidden aspect-4/3">
@@ -159,7 +131,7 @@ export default function Marketing() {
                             <div className="flex flex-col gap-12">
                               <div className="rich-text text-theme-body t5">
                                 <p>
-                                  Signed by the agent's key (listed in ENS). Hashed in the HCS log. Stored by the Tachi guard. Recorded in ENS subname history. Four independent proofs.
+                                  Signed by the agent's key (listed in ENS). Written to the audit log (HCS on Hedera, TachiAuditLog on Bitcoin). Hash stored by the guard contract. Recorded in ENS subname history.
                                   <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="sms-and-marketing-automations-in-shopify-messaging" data-tooltip="" aria-describedby="_R_2mkfataut35_" href="#">
                                     
                                   </a>
@@ -167,151 +139,6 @@ export default function Marketing() {
                                     
                                   </span>
                                   , now including SMS automations.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:1]" id="smart-email-delivery-with-shopify-messaging" data-component-name="product" data-component-extra-product-handle="smart-email-delivery-with-shopify-messaging" aria-labelledby="_R_nataut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_nataut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_1knataut35_" data-component-extra-is-auth="false" href="#">
-                                Hierarchical registries
-                              </a>
-                              <span id="_R_1knataut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="smart-email-delivery-with-shopify-messaging" data-tooltip="" aria-describedby="_R_1mknataut35_" href="#">
-                                    
-                                  </a>
-                                  <span id="_R_1mknataut35_" hidden>
-                                    
-                                  </span>
-                                  The root name gets its own UserRegistry via setSubregistry. The subtree is a real tree — not flat records — so permissions are inherited correctly.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:2]" id="standardized-ads-billing-for-shop-campaigns" data-component-name="product" data-component-extra-product-handle="standardized-ads-billing-for-shop-campaigns" aria-labelledby="_R_vataut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_vataut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_1kvataut35_" data-component-extra-is-auth="false" href="#">
-                                Standardized ads billing for 
-                              </a>
-                              <span id="_R_1kvataut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  <a className="relative link-underline visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring text-w70 hover:text-w100 transition-colors [--color-link-underline-hover:var(--color-link-underline)]" data-component-name="cta-inline-link" data-component-extra-handle="standardized-ads-billing-for-shop-campaigns" data-tooltip="Learn more" aria-describedby="_R_1mkvataut35_" href="#">
-                                    
-                                  </a>
-                                  <span id="_R_1mkvataut35_" hidden>
-                                    Learn more
-                                  </span>
-                                  charges appear on your L+R invoice with centralized reporting and billing in the admin.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:0]" id="marketing-data-in-analytics" data-component-name="product" data-component-extra-product-handle="marketing-data-in-analytics" aria-labelledby="_R_17ataut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_17ataut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_1l7ataut35_" data-component-extra-is-auth="false" href="#">
-                                Marketing data in analytics
-                              </a>
-                              <span id="_R_1l7ataut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  View marketing reports in analytics with spend, ROAS, impressions, and sessions alongside sales.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:1]" id="discount-links-attributed-to-campaigns" data-component-name="product" data-component-extra-product-handle="discount-links-attributed-to-campaigns" aria-labelledby="_R_1fataut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_1fataut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_1lfataut35_" data-component-extra-is-auth="false" href="#">
-                                Discount links attributed to campaigns
-                              </a>
-                              <span id="_R_1lfataut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Attribute discount links to their associated campaign to accurately track traffic and conversion.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:2]" id="fixed-bundles-on-google-shopping-and-meta" data-component-name="product" data-component-extra-product-handle="fixed-bundles-on-google-shopping-and-meta" aria-labelledby="_R_1nataut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_1nataut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_1lnataut35_" data-component-extra-is-auth="false" href="#">
-                                Fixed bundles on Google Shopping and Meta
-                              </a>
-                              <span id="_R_1lnataut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Publish pre-configured bundles across Google search and ads, YouTube, Facebook, and Instagram.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] md:[--scroll-reveal-index:0]" id="marketing-consent-on-sign-in" data-component-name="product" data-component-extra-product-handle="marketing-consent-on-sign-in" aria-labelledby="_R_1vataut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_1vataut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_1lvataut35_" data-component-extra-is-auth="false" href="#">
-                                Marketing consent on sign-in
-                              </a>
-                              <span id="_R_1lvataut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Capture email marketing opt-ins on your customer sign-in page.
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </article>
-                        <article className="grid grid-cols-subgrid content-start gap-y-16 col-span-6 sm:col-span-3 md:col-span-4 scroll-reveal-trigger [--scroll-reveal-index:0] sm:[--scroll-reveal-index:1] md:[--scroll-reveal-index:1]" id="whatsapp-consent-management" data-component-name="product" data-component-extra-product-handle="whatsapp-consent-management" aria-labelledby="_R_27ataut35_">
-                          <div className="gap-y-12 col-span-full flex flex-col scroll-reveal">
-                            <h3 className="text-theme-heading t5" id="_R_27ataut35_">
-                              <a className="relative link-underline text-theme-link visited:text-theme-link outline-none ring-offset-1 focus-visible:ring-1 focus-visible:ring-theme-focus-ring [text-box:normal] t5 text-left" data-component-name="cta-title-link" data-tooltip="Read help doc" aria-describedby="_R_1m7ataut35_" data-component-extra-is-auth="false" href="#">
-                                WhatsApp consent management
-                              </a>
-                              <span id="_R_1m7ataut35_" hidden>
-                                Read help doc
-                              </span>
-                            </h3>
-                            <div className="flex flex-col gap-12">
-                              <div className="rich-text text-theme-body t5">
-                                <p>
-                                  Control WhatsApp marketing consent in each customer's profile alongside their email and SMS consent.
                                 </p>
                               </div>
                             </div>
