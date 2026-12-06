@@ -10,6 +10,33 @@ L+R runs on **Hedera** (the main loan, the guard, the timer, the audit log, the 
 
 **Detailed docs:** [Hedera](docs/HEDERA.md) · [ENS](docs/ENS.md) · [Tachi (Bitcoin)](docs/TACHI.md)
 
+## Sponsor code
+
+Direct links to where each sponsor's technology is used (pinned to commit `e91c85f`):
+
+**Hedera**
+- [GuardianGuard.execute()](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/contracts/src/GuardianGuard.sol#L179): the on-chain guard: caps, permitted targets, EIP-712 device signature ([_verifyApproval](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/contracts/src/GuardianGuard.sol#L391))
+- [GuardianGuard.proposeTimed()](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/contracts/src/GuardianGuard.sol#L216): **Schedule Service (HIP-1215)**: the network runs small rescues after 60 s
+- [GuardianExecuteTool](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/guardian.ts#L206) with [EnsPolicyGuard](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/guardian.ts#L251) and [DexPricePolicy](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/guardian.ts#L287): **Hedera Agent Kit v4** tool and policies
+- [logToHCS](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/hcs.ts#L35): **HCS** audit log (topic `0.0.11741379`)
+- [buyWithX402](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/x402.ts#L121): **x402 on Hedera**: Selene pays 0.01 HBAR per risk report
+- [hederaExchangeRate](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/prices.ts#L33) and [ExchangeRatePricer](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/contracts/src/ExchangeRatePricer.sol#L7): **0x168** exchange-rate system contract
+- [HbarLendingVault](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/contracts/src/HbarLendingVault.sol#L98): the HBAR-collateral / USDC loan · [AgentRegistry](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/contracts/src/AgentRegistry.sol#L123): **ERC-8004** agents on Hedera
+
+**ENS**
+- [writeDecision](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/ensRecords.ts#L259): signed decision records written as `N.calliope.lpr.eth` / `N.selene.lpr.eth` in one resolver multicall
+- [registerDecisionLabels](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/ensRecords.ts#L244) and [ens_subnames.ts](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/scripts/ens_subnames.ts#L54): **ENSv2** subregistries (VerifiableFactory + UserRegistry) and owned decision subnames
+- [fetchEnsPolicy](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/ensRecords.ts#L122): the public `guardian.policy` the agents and contracts must match
+- [ENSIP-28 consent proofs](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/ensRecords.ts#L143) and [ENSIP-25/26/28/31 helpers](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tools/ens.ts#L4): agent identity records
+- [loadDecision](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/nextjs-app/src/lib/ens.ts#L168): the dashboard reads each decision and verifies both signatures
+
+**Tachi**
+- [sendTachi](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tachi/client.ts#L52): Tachi SDK: simulate, pay gas in sats from VTXOs, sign with BIP-340 Schnorr, broadcast
+- [TachiGuard.execute()](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/contracts/src/tachi/TachiGuard.sol#L71): the same caps and EIP-712 device signature on Bitcoin · [typed data (chain TCHI)](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tachi/loan.ts#L86)
+- [BtcLoanVault](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/contracts/src/tachi/BtcLoanVault.sol#L46): the BTC-backed loan · [BtcPriceFeed.post()](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/contracts/src/tachi/BtcPriceFeed.sol#L21): BTC/USD median
+- [TachiAuditLog.log()](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/contracts/src/tachi/TachiAuditLog.sol#L19) and [logToTachi](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tachi/loan.ts#L125): Bitcoin-side audit log · [executeTachi](https://github.com/Suganthan96/L-plus-R/blob/e91c85f7d768436df6fc1b71aca1fa23beda885e/agents/src/tachi/loan.ts#L102): the rescue on Tachi
+
+
 ---
 
 ## The problem
