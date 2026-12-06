@@ -269,29 +269,73 @@ The full flow is tested end to end on Tachi: phrase + tap with a device signatur
 
 ---
 
-## Proof: real transactions
+## Proof: real transactions and accounts
 
-**Hedera testnet** (open in [HashScan](https://hashscan.io/testnet))
+Every link below is a real testnet transaction or account.
+
+### Accounts
+
+| Who | Network | Account |
+|---|---|---|
+| Owner (borrower, guard owner) and Calliope's signing key | Hedera | [`0.0.11722067`](https://hashscan.io/testnet/account/0.0.11722067) · EVM [`0xD32432814ECF32035087929D4653315A20c3ba98`](https://hashscan.io/testnet/account/0xD32432814ECF32035087929D4653315A20c3ba98) |
+| Selene (pays for x402 risk reports) | Hedera | [`0.0.11745553`](https://hashscan.io/testnet/account/0.0.11745553) |
+| x402 facilitator (settles Selene's payments) | Hedera | [`0.0.9185802`](https://hashscan.io/testnet/account/0.0.9185802) |
+| Same owner key on Bitcoin (Schnorr, x-only) | Tachi | [`0x7438371357b886247f8550e2f626b9e6c9c9ce14`](https://signet.tachibtcscan.com/address/0x7438371357b886247f8550e2f626b9e6c9c9ce14) |
+| Calliope's ENS signer (owner key) / Selene's ENS signer | Sepolia | [`0xD324…ba98`](https://sepolia.etherscan.io/address/0xD32432814ECF32035087929D4653315A20c3ba98) / [`0xdA3C…8b84`](https://sepolia.etherscan.io/address/0xdA3C896dB861D22A6576887b49B86207d5F38b84) |
+| User device keys (EIP-712 approvals), registered on both guards | Hedera + Tachi | `0x8c3DF5c5736A8a617ECdE5AeD5FAbc76dDC91900` (installed PWA) · `0x6112133Ff42159A8c4f1B8e436Ed81c39dB3c1f1` · `0x8a230d84AB69337a05D149EC6282c280c5F9417d` (Tachi test device) |
+
+### Hedera testnet ([HashScan](https://hashscan.io/testnet))
 
 | What | Proof |
 |---|---|
-| Scheduled $5 repay, run by the Schedule Service after 60 s (decision #22) | Schedule [`0.0.11749854`](https://hashscan.io/testnet/schedule/0.0.11749854) · tx [`0x73134805…621c`](https://hashscan.io/testnet/transaction/0x73134805751b4456c72eb5ccec01cdeedc582055dd10b96628e01438a1c6621c) |
-| Selene vetoed a $9.90 repay (decision #27) | HCS [`0.0.11741379` #156](https://hashscan.io/testnet/topic/0.0.11741379) |
-| No reply in 120 s: $5 no-human fallback, HF 1.07 → 2.05 (decision #32) | tx [`0x9be7afb5…5ad7`](https://hashscan.io/testnet/transaction/0x9be7afb59bac69387406f23ef6145a302b458c7d4dc01c7289aeb3ff065d5ad7) |
-| $9 repay approved by "approve Calliope" + earbud tap, device signature verified on-chain (decision #33) | tx [`0xe1232663…de9e`](https://hashscan.io/testnet/transaction/0xe1232663141e9ba491c4fa0e4326a522b413876d060851fd107839a6e2b9de9e) |
-| Guarded swap WHBAR → USDC through SaucerSwap V2, all Agent Kit policies active | tx [`0x1192a018…4087`](https://hashscan.io/testnet/transaction/0x1192a0184634a6ec3ba4ee70384bd09f41fc948278c08fc9ab7d0f4ca1f74087) |
-| ERC-8004 registration: Calliope (#1), Selene (#2) | [`0x70aa4b0c…4f51`](https://hashscan.io/testnet/transaction/0x70aa4b0c6ffa4097cd7e5e057fdfee82de8262a04ddae09324448c742eb74f51) · [`0xee04dc61…6cb4`](https://hashscan.io/testnet/transaction/0xee04dc617a20afbc2fd81dd8ab91b8701f6e67bc425c4a26ca1e725dc0086cb4) |
+| $5 repay run by the **Schedule Service** after 60 s (decision #22) | schedule [`0.0.11749854`](https://hashscan.io/testnet/schedule/0.0.11749854) · tx [`0x73134805…621c`](https://hashscan.io/testnet/transaction/0x73134805751b4456c72eb5ccec01cdeedc582055dd10b96628e01438a1c6621c) |
+| Selene **vetoed** a $9.90 repay (decision #27) | HCS message [#156](https://hashscan.io/testnet/topic/0.0.11741379/message/156) |
+| No reply in 120 s: **$5 fallback**, HF 1.07 → 2.05 (decision #32) | [`0x9be7afb5…5ad7`](https://hashscan.io/testnet/transaction/0x9be7afb59bac69387406f23ef6145a302b458c7d4dc01c7289aeb3ff065d5ad7) |
+| $9 repay approved by **voice + tap**, device signature checked on-chain (decision #33) | [`0xe1232663…de9e`](https://hashscan.io/testnet/transaction/0xe1232663141e9ba491c4fa0e4326a522b413876d060851fd107839a6e2b9de9e) · HCS [#187](https://hashscan.io/testnet/topic/0.0.11741379/message/187) |
+| Guarded **WHBAR → USDC swap** through SaucerSwap V2 | [`0x1192a018…4087`](https://hashscan.io/testnet/transaction/0x1192a0184634a6ec3ba4ee70384bd09f41fc948278c08fc9ab7d0f4ca1f74087) |
+| **x402** risk-report payments by Selene (examples) | [`0.0.9185802@1796555702.976242352`](https://hashscan.io/testnet/transaction/0.0.9185802-1796555702-976242352) · [`0.0.9185802@1796555957.878820684`](https://hashscan.io/testnet/transaction/0.0.9185802-1796555957-878820684) |
+| **ERC-8004** registration: Calliope (#1) / Selene (#2) | [`0x70aa4b0c…4f51`](https://hashscan.io/testnet/transaction/0x70aa4b0c6ffa4097cd7e5e057fdfee82de8262a04ddae09324448c742eb74f51) · [`0xee04dc61…6cb4`](https://hashscan.io/testnet/transaction/0xee04dc617a20afbc2fd81dd8ab91b8701f6e67bc425c4a26ca1e725dc0086cb4) |
+| **HCS** audit topic (every decision, ordered) | [`0.0.11741379`](https://hashscan.io/testnet/topic/0.0.11741379) |
+| Contracts | GuardianGuard [`0xfcaD…07B9`](https://hashscan.io/testnet/contract/0xfcaD07A48722a19455F949b8Ea139d3Ac6E007B9) · HbarLendingVault [`0x72C6…Cf87`](https://hashscan.io/testnet/contract/0x72C666FC6B59dC935568F4DD6378cbeCcF64Cf87) · AgentRegistry [`0.0.11742822`](https://hashscan.io/testnet/contract/0xc98c0DEd35a8606d0536282643238Fd3a6871B48) |
 
-**Tachi signet** (open in [tachibtcscan](https://signet.tachibtcscan.com))
+### Tachi signet ([tachibtcscan](https://signet.tachibtcscan.com))
 
 | What | Proof |
 |---|---|
-| $10 repay approved by voice + tap, device signature checked by TachiGuard (decision #34) | [`2480773f…bdf0`](https://signet.tachibtcscan.com/tx/2480773f3f56d08d8930460d9b1ef54af1a55781621bdf7025b7b0ac5406bdf0) |
-| $5 repay on the 60 s timer (decision #35) | [`ea6e2377…1912`](https://signet.tachibtcscan.com/tx/ea6e2377335cb6eafe8be56b88bfd5aca32902174ed7b0fc77f1c3fb38781912) |
-| No reply: $9 requested, $5 no-human fallback executed (decision #37) | [`f85241fd…6d71`](https://signet.tachibtcscan.com/tx/f85241fd591545efefb5f4156c7f5f1575c834cd47256847c5581ffc9f026d71) · audit entry [`541c8913…d028`](https://signet.tachibtcscan.com/tx/541c8913b6bf9913abc658f233dd735b5255015eb3a3e7804ce44d004cf2d028) |
+| Deploy tBTC / tUSD test tokens | [`ded89936…d9bd`](https://signet.tachibtcscan.com/tx/ded89936242c9b1fc3c69c32b81d5656e103e9b8545d8ae11b85e856f028d9bd) · [`cb4a3485…2ea9`](https://signet.tachibtcscan.com/tx/cb4a3485aeaafad1b5b89855c81260ac283089eb7caedf55dd34f40a0cf42ea9) |
+| Deploy BtcPriceFeed / BtcLoanVault / TachiGuard / TachiAuditLog | [`464d4dce…1d41`](https://signet.tachibtcscan.com/tx/464d4dce2e6efe130986e251d0cf934c0c3111fdba5d5628267f9064b01e1d41) · [`abd6b375…bae0`](https://signet.tachibtcscan.com/tx/abd6b37582bd22bb72c4f72c968b577ec3f16ed17d9f40bfc8261f9ce678bae0) · [`493db477…544d`](https://signet.tachibtcscan.com/tx/493db477404ca9e924aab997d4b74678ddc4057e7ddcb00a16a1293d4b79544d) · [`f0472924…2516`](https://signet.tachibtcscan.com/tx/f047292411e4932d30a26ba39874f1ebf9e146ec2b5ac90765b42ae5474c2516) |
+| Open the loan: liquidity, guard funds, collateral mint / approve / deposit, borrow | [`9f06f302…9eac`](https://signet.tachibtcscan.com/tx/9f06f302465c39d19ea58c64c74cef66e06970525c3b4db719a9edd7c71c9eac) · [`88a26cb9…0a6c`](https://signet.tachibtcscan.com/tx/88a26cb91de50391301203bdd251a226e787dbba21e8aafb1f7f3a04879a0a6c) · [`e7f1c0f8…cb3c`](https://signet.tachibtcscan.com/tx/e7f1c0f866f9b66576cae3060f7cf4ea1fa2deded3ad9d2176c648935667cb3c) · [`0bc24e94…fe9d`](https://signet.tachibtcscan.com/tx/0bc24e94229c0e0b428a9af046d597c0bd167a44f779b04cfdff71573383fe9d) · [`8ae36eb7…224a`](https://signet.tachibtcscan.com/tx/8ae36eb794c1d7c3644261ebe794e0a6dfcbdd6c29ee1bb923f0d3288cc8224a) · [`a91bc67e…1148`](https://signet.tachibtcscan.com/tx/a91bc67ea1f39c4f5d5ccce521c87a8193371c4236d6a3343bb3a994f2671148) |
 | Policy rejection recorded on-chain | [`bcbda33c…7d22`](https://signet.tachibtcscan.com/tx/bcbda33c9811cc0aac252b32d83ef5e2dc0eaae4163e4c763e23077a9b1b7d22) |
+| $10 repay by **voice + tap**, signature checked by TachiGuard (decision #34) | [`2480773f…bdf0`](https://signet.tachibtcscan.com/tx/2480773f3f56d08d8930460d9b1ef54af1a55781621bdf7025b7b0ac5406bdf0) |
+| $5 repay on the **60 s timer** (decisions #35, #36) | [`ea6e2377…1912`](https://signet.tachibtcscan.com/tx/ea6e2377335cb6eafe8be56b88bfd5aca32902174ed7b0fc77f1c3fb38781912) · [`319acba6…0a34`](https://signet.tachibtcscan.com/tx/319acba6fbd27cff26b1c4627a2f032ecca3c5415a8427c5d14bee826a0e0a34) |
+| No reply: $9 requested, **$5 fallback** (decision #37) | [`f85241fd…6d71`](https://signet.tachibtcscan.com/tx/f85241fd591545efefb5f4156c7f5f1575c834cd47256847c5581ffc9f026d71) · audit entry [`541c8913…d028`](https://signet.tachibtcscan.com/tx/541c8913b6bf9913abc658f233dd735b5255015eb3a3e7804ce44d004cf2d028) |
+| Same flow run by the **cloud agents on Railway** (decision #43) | [`029e85b6…63c9`](https://signet.tachibtcscan.com/tx/029e85b67ae8ee6075db63b1cbb7e2c629c1be0e6a23ff28b975786a415b63c9) · audit entry [`6d7c5ecc…2e93`](https://signet.tachibtcscan.com/tx/6d7c5ecc5ffaef590cf07f239b5b104b9dce350fe3ae0eb039fa451cd6612e93) |
+| Contracts | TachiGuard [`0x3257…325b`](https://signet.tachibtcscan.com/address/0x3257f6a5f67788abf689902c764893ad3222325b) · BtcLoanVault [`0x01ba…fc52`](https://signet.tachibtcscan.com/address/0x01bac4d5f973a44aa2ba1ad4712e49610ef7fc52) · TachiAuditLog [`0x34ed…996a`](https://signet.tachibtcscan.com/address/0x34ed2638b9d76252308411990608eedb23bb996a) |
 
-**ENS (Sepolia)**: every decision above has its signed records at `N.calliope.lpr.eth` and `N.selene.lpr.eth`, for example [`33.calliope.lpr.eth`](https://sepolia.app.ens.domains/33.calliope.lpr.eth) and [`37.calliope.lpr.eth`](https://sepolia.app.ens.domains/37.calliope.lpr.eth). The dashboard's decision page (`/dashboard/decision/N`) shows each one with the signature check, the transaction and the structured audit entry.
+### ENS v2 on Sepolia ([ENS app](https://sepolia.app.ens.domains) · [Etherscan](https://sepolia.etherscan.io))
+
+**Names and records**
+
+| Name | What it holds |
+|---|---|
+| [`lpr.eth`](https://sepolia.app.ens.domains/lpr.eth) | `guardian.policy` (the public limits), `class`, `description`, `agent-context` |
+| [`calliope.lpr.eth`](https://sepolia.app.ens.domains/calliope.lpr.eth) · [`selene.lpr.eth`](https://sepolia.app.ens.domains/selene.lpr.eth) | ENSIP-25 link to the ERC-8004 agents, ENSIP-26 context, ENSIP-27 class, ENSIP-28 owned account + EIP-712 consent |
+| [`status.lpr.eth`](https://sepolia.app.ens.domains/status.lpr.eth) | heartbeat, health factor, `decision-counter` (43 decisions) |
+| [`33.calliope.lpr.eth`](https://sepolia.app.ens.domains/33.calliope.lpr.eth) · [`33.selene.lpr.eth`](https://sepolia.app.ens.domains/33.selene.lpr.eth) | decision #33: REPAY 9 USDC by voice + tap; both records signed |
+| [`37.calliope.lpr.eth`](https://sepolia.app.ens.domains/37.calliope.lpr.eth) · [`43.calliope.lpr.eth`](https://sepolia.app.ens.domains/43.calliope.lpr.eth) | Tachi decisions: $5 fallback, and the cloud run |
+| `1.calliope.lpr.eth` … `43.calliope.lpr.eth` (and `selene`) | every decision, registered as an owned ENS v2 subname |
+
+**Transactions**
+
+| What | Proof |
+|---|---|
+| `calliope.lpr.eth` registry: deploy (VerifiableFactory) / attach (`setSubregistry`) | [`0x7e7a0bee…13f5`](https://sepolia.etherscan.io/tx/0x7e7a0bee274716ae976072af217748023a53e156a783c81ccb6632d5a21213f5) · [`0x9f1a0301…ef7d`](https://sepolia.etherscan.io/tx/0x9f1a03013e60327b16adcfa365738acd34c7380093887ccaa2cbed699ea6ef7d) |
+| `selene.lpr.eth` registry: deploy / attach | [`0xa6237723…5872`](https://sepolia.etherscan.io/tx/0xa6237723b7e292a984b922effbb6f106f3f1d9a8ee3848baa782632e227d5872) · [`0xd3fc6b3a…f2a7`](https://sepolia.etherscan.io/tx/0xd3fc6b3a53bbcc12da6cfb5d81949ef7191773bb825ec225bb243fd951ebf2a7) |
+| Register `33.calliope.lpr.eth` / `33.selene.lpr.eth` | [`0xe594efd7…3ed9`](https://sepolia.etherscan.io/tx/0xe594efd7b3b7bed809314522d4309418d2ad21d5f7b97be03cf01d3bf9e73ed9) · [`0x0bdee5e8…deaf`](https://sepolia.etherscan.io/tx/0x0bdee5e8ddb75d51731e46c0b44b5eaca4a2916bef48ba5216bee7a86a74deaf) |
+| Decision records (both agents, one multicall): #32 · #33 · #34 · #37 · #43 | [`#32`](https://sepolia.etherscan.io/tx/0xbeed200235d6d6873a4d372b28f044525b01e187860a189c7c865b1c4e656bb7) · [`#33`](https://sepolia.etherscan.io/tx/0x661c3398897e564c0ce28bdc691aab42ff010671faaac05f58cdf2a957ffc21d) · [`#34`](https://sepolia.etherscan.io/tx/0x0e0c8ebc19bca0cfcbcebd2fb504372a7e72cf6c323c8262ddcba12e31575094) · [`#37`](https://sepolia.etherscan.io/tx/0x26a8fdf670bfe6fb3a7b3e75ce0cae5fc8dd543b834ed467e47f186a4b8443d1) · [`#43`](https://sepolia.etherscan.io/tx/0xded0c08c9deb69cfd86c1fcfee94608d76578567e8ea65424ccd96597c12db4c) |
+| Heartbeat to `status.lpr.eth` (example) | [`0xa655b23b…7e8d`](https://sepolia.etherscan.io/tx/0xa655b23b372893588b7054e0ede71f963a89ca3abae29efce2b29b5f803c7e8d) |
+
+Check a record yourself: `getEnsText({ name: "33.calliope.lpr.eth", key: "decision.action" })` on Sepolia returns `REPAY`. The dashboard's decision page (`/dashboard/decision/33`) shows both records with their signature checks.
 
 ---
 
