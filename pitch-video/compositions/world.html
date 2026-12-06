@@ -283,36 +283,72 @@
     const budL = makeEarbud(0xdddddd); const budR = makeEarbud(0xdddddd);
     studio.add(budL, budR);
     // Stations (shot 8), laid out along +x
-    const STATION_X = [0, 3.6, 7.2, 10.8, 14.4, 18];
+    // The six steps stand in a ring on the studio floor: the guardians' loop.
+    const RING_C = new THREE.Vector3(9, 0, -4), RING_R = 5.2, RING_A0 = Math.PI / 2;
+    const ringAngle = (k) => RING_A0 - k * (Math.PI / 3); // k in station units (0..6)
+    const ringPoint = (k, r = RING_R, y = 0) => new THREE.Vector3(RING_C.x + Math.cos(ringAngle(k)) * r, y, RING_C.z + Math.sin(ringAngle(k)) * r);
+    const STATION_P = [0, 1, 2, 3, 4, 5].map((k) => ringPoint(k));
+    const STATION_X = STATION_P.map((p) => p.x);
+    // Rotation (about y) that turns an object's +Z front to face outwards from the ring at station k.
+    const faceOut = (k) => { const a = ringAngle(k); return Math.atan2(Math.cos(a), Math.sin(a)); };
     // The flow: one token rides a track through all six stations.
-    const FLOW_START = T.S8 + 0.3, FLOW_END = T.S9 - 0.6;
+    const FLOW_START = T.S8 + 0.3, FLOW_END = T.S9 - 1.4;
     const reach = (i) => FLOW_START + (FLOW_END - FLOW_START) * (i / 5);
     const stations = new THREE.Group(); studio.add(stations);
     function cardPlane(tex, w, h) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
       return m;
     }
+    // Live cards: header, result, and a background log that types in when the coin arrives (real values, decision #33).
+    function liveCard({ head, headColor, title, titleColor = "#0a0a0a", accent, log }) {
+      const W = 1200, H = 1000; const t = makeCanvasTex(W, H); const { ctx } = t; let last = -1;
+      const total = log.reduce((s, l) => s + l.length, 0);
+      function draw(frac) {
+        const q = Math.round(frac * 60) / 60; if (q === last) return; last = q;
+        ctx.clearRect(0, 0, W, H);
+        roundRect(ctx, 0, 0, W, H, 56); ctx.fillStyle = "#ffffff"; ctx.fill();
+        ctx.fillStyle = accent; ctx.fillRect(0, 0, 22, H);
+        ctx.textAlign = "left";
+        ctx.fillStyle = headColor; ctx.font = `700 54px ${FONT}`; ctx.fillText(head, 80, 120);
+        ctx.fillStyle = titleColor; ctx.font = `700 110px ${FONT}`; ctx.fillText(title, 80, 270);
+        ctx.fillStyle = "#e7e3dc"; ctx.fillRect(80, 330, W - 160, 4);
+        ctx.fillStyle = "#8a8f98"; ctx.font = `600 36px ${FONT}`; ctx.fillText("BEHIND THE SCENES", 80, 400);
+        let left = Math.floor(q * total);
+        log.forEach((line, i) => {
+          if (left <= 0) return;
+          const shown = line.slice(0, left); left -= line.length;
+          const y = 490 + i * 120;
+          ctx.fillStyle = "#f3f1ec"; roundRect(ctx, 70, y - 66, W - 140, 96, 20); ctx.fill();
+          ctx.fillStyle = "#1d1f24"; ctx.font = `600 46px ${FONT}`; ctx.fillText(shown, 100, y);
+        });
+        t.tex.needsUpdate = true;
+      }
+      draw(0);
+      const m = cardPlane(t.tex, 3.0, 2.5); m.userData.draw = draw; return m;
+    }
     const cards = {
-      watch: cardPlane(cardTex([{ text: "L+R · WATCHES", size: 58, y: 150, color: "#5b5f66", weight: 700 }, { text: "Health 1.07", size: 120, y: 330, color: "#c98a1a" }, { text: "checked every 30 s", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#c98a1a"), 3.0, 1.4),
-      calliope: cardPlane(cardTex([{ text: "CALLIOPE · PROPOSES", size: 58, y: 150, color: "#6b63d6", weight: 700 }, { text: "Repay 9 USDC", size: 120, y: 330 }, { text: "smallest safe rescue", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#b9b4ff"), 3.0, 1.4),
-      selene: cardPlane(cardTex([{ text: "SELENE · CHECKS", size: 58, y: 150, color: "#c2477f", weight: 700 }, { text: "Prices agree ✓", size: 110, y: 330 }, { text: "policy ok · could veto", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#ffb3d9"), 3.0, 1.4),
-      approve: cardPlane(cardTex([{ text: "YOU · VOICE + TAP", size: 58, y: 150, color: "#5b5f66", weight: 700 }, { text: "“approve Calliope”", size: 104, y: 330 }, { text: "signed by your device", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#0a0a0a"), 3.0, 1.4),
-      execute: cardPlane(cardTex([{ text: "GUARD · ON-CHAIN", size: 58, y: 150, color: "#5b5f66", weight: 700 }, { text: "Executed", size: 130, y: 330, color: "#2fbf71" }, { text: "caps checked: $5 / $50", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#2fbf71"), 3.0, 1.4),
-      record: cardPlane(cardTex([{ text: "RECORDED · ENS", size: 58, y: 150, color: "#0080bc", weight: 700 }, { text: "33.calliope.lpr.eth", size: 96, y: 330 }, { text: "signed · logged · public", size: 62, y: 460, color: "#5b5f66", weight: 400 }], "#0080bc"), 3.0, 1.4),
+      watch: liveCard({ head: "L+R · WATCHES", headColor: "#5b5f66", title: "Health 1.07", titleColor: "#c98a1a", accent: "#c98a1a",
+        log: ["vault.getUserAccountData() on Hedera", "HBAR price: 0x168 · Pyth · SaucerSwap", "HF 1.07 < 1.30 → wake the agents"] }),
+      calliope: liveCard({ head: "CALLIOPE · PROPOSES", headColor: "#6b63d6", title: "Repay 9 USDC", accent: "#b9b4ff",
+        log: ["Groq gpt-oss reads loan + prices", "JSON proposal · schema check ✓", "$9 is over $5 → needs your approval"] }),
+      selene: liveCard({ head: "SELENE · CHECKS", headColor: "#c2477f", title: "Prices agree ✓", accent: "#ffb3d9",
+        log: ["3 price sources within 0.4% ✓", "x402: paid 0.01 HBAR for a risk report", "ENS policy v1 ✓ · target = vault ✓"] }),
+      approve: liveCard({ head: "YOU · VOICE + TAP", headColor: "#5b5f66", title: "“approve Calliope”", accent: "#0a0a0a",
+        log: ["Whisper heard “approve Calliope” ✓", "Earbud tap received ✓", "EIP-712 signed · device 0x8c3D…1900"] }),
+      execute: liveCard({ head: "GUARD · ON-CHAIN", headColor: "#5b5f66", title: "Executed", titleColor: "#2fbf71", accent: "#2fbf71",
+        log: ["Agent Kit policies ✓ (ENS, target, DEX)", "GuardianGuard: $9 ≤ $50 · signature ✓", "vault.repay · tx 0xe1232663…de9e"] }),
+      record: liveCard({ head: "RECORDED · ENS + HCS", headColor: "#0080bc", title: "33.calliope.lpr.eth", accent: "#0080bc",
+        log: ["HCS topic 0.0.11741379 · message #187", "Calliope + Selene signatures in ENS", "Decision hash stored by the guard"] }),
     };
     const stationBuds = { l: makeEarbud(C.calliope), r: makeEarbud(C.selene) };
     stations.add(stationBuds.l, stationBuds.r);
-    stationBuds.l.position.set(STATION_X[1], 1.15, 0); stationBuds.l.scale.setScalar(0.6);
-    stationBuds.r.position.set(STATION_X[2], 1.15, 0); stationBuds.r.scale.setScalar(0.6);
+    stationBuds.l.position.copy(STATION_P[1]).setY(1.15); stationBuds.l.scale.setScalar(0.6);
+    stationBuds.r.position.copy(STATION_P[2]).setY(1.15); stationBuds.r.scale.setScalar(0.6);
     stationBuds.l.userData.tip.material = stationBuds.l.userData.tip.material.clone();
     stationBuds.r.userData.tip.material = stationBuds.r.userData.tip.material.clone();
-    const CARD_Y = 3.0;
-    cards.watch.position.set(STATION_X[0], CARD_Y, 0.2);
-    cards.calliope.position.set(STATION_X[1], CARD_Y, 0.2);
-    cards.selene.position.set(STATION_X[2], CARD_Y, 0.2);
-    cards.approve.position.set(STATION_X[3], CARD_Y, 0.2);
-    cards.execute.position.set(STATION_X[4], CARD_Y, 0.2);
-    cards.record.position.set(STATION_X[5], CARD_Y, 0.2);
+    const CARD_Y = 3.4;
+    const cardList = [cards.watch, cards.calliope, cards.selene, cards.approve, cards.execute, cards.record];
+    cardList.forEach((c, k) => c.position.copy(ringPoint(k, RING_R - 0.3, CARD_Y)));
     Object.values(cards).forEach((c) => stations.add(c));
     // Station 5: vault door
     const vault = new THREE.Group();
@@ -331,19 +367,19 @@
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 16), new THREE.MeshStandardMaterial({ color: 0x555555, emissive: 0x000000 }));
       lamp.position.set(0.75, 0.75, 0.2); vault.add(lamp); vault.userData.lamp = lamp;
     }
-    vault.position.set(STATION_X[4], 0.8, 0); vault.scale.setScalar(0.75); stations.add(vault);
+    vault.position.copy(STATION_P[4]).setY(0.8); vault.rotation.y = faceOut(4); vault.scale.setScalar(0.75); stations.add(vault);
     // Station 6: ENS name plate (box with the record on its face)
     const plate = new THREE.Group();
     {
       const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 0.12), new THREE.MeshStandardMaterial({ color: 0x0080bc, roughness: 0.4 }));
       body.castShadow = true; plate.add(body);
     }
-    plate.position.set(STATION_X[5], 0.95, 0);
+    plate.position.copy(STATION_P[5]).setY(0.95);
     // Ripple ring for the earbud tap (station 4)
     const ripple = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.006, 12, 64), new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true }));
     stations.add(ripple);
     // Track along the floor joining the stations, an inked copy that fills behind the token, and the token itself
-    const trackCurve = new THREE.CatmullRomCurve3(STATION_X.map((x, i) => new THREE.Vector3(x, 0.03, -0.75 + (i % 2 ? 0.12 : -0.12))));
+    const trackCurve = new THREE.CatmullRomCurve3(Array.from({ length: 72 }, (_, i) => ringPoint(i * 6 / 72, RING_R - 1.0, 0.03)), true);
     const trackBase = new THREE.Mesh(new THREE.TubeGeometry(trackCurve, 400, 0.035, 12), new THREE.MeshStandardMaterial({ color: 0xcfc9bf, roughness: 0.8 }));
     const trackInk = new THREE.Mesh(new THREE.TubeGeometry(trackCurve, 400, 0.045, 12), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.5 }));
     trackBase.receiveShadow = true; stations.add(trackBase, trackInk);
@@ -509,7 +545,7 @@
 
       // Studio: phone for station 1, man for station 4
       phones.studio = makePhone(); studio.add(phones.studio);
-      men.studio = makeMan(); men.studio.holder.position.set(STATION_X[3], 0, 0); studio.add(men.studio.holder);
+      men.studio = makeMan(); men.studio.holder.position.copy(STATION_P[3]); men.studio.holder.rotation.y = faceOut(3); studio.add(men.studio.holder);
       men.studio.bud = makeEarbud(C.calliope); men.studio.bud.scale.setScalar(0.03); studio.add(men.studio.bud);
 
       // Logos
@@ -627,17 +663,25 @@
       } else if (t < T.S9) {
         // Shot 8: one flow. A token rides the track; each station activates as it arrives; the camera glides with it.
         const u = clamp01((t - FLOW_START) / (FLOW_END - FLOW_START));
-        const tp = trackCurve.getPointAt(u);
-        token.position.set(tp.x, 0.1, tp.z); token.rotation.y = -u * 18;
-        const idx = trackInk.geometry.index; trackInk.geometry.setDrawRange(0, Math.floor((idx.count / 6) * u) * 6);
-        const camX = Math.min(15.2, Math.max(2.6, tp.x + 1.0));
-        camera.position.set(camX, 2.3, 8.0); camera.lookAt(camX, 1.75, 0); camera.fov = 36;
+        const k = u * 5; // station units travelled (0 → 5)
+        const tp = ringPoint(k, RING_R - 1.0, 0.1);
+        token.position.copy(tp); token.rotation.y = -u * 18;
+        const idx = trackInk.geometry.index; trackInk.geometry.setDrawRange(0, Math.floor(((idx.count / 6) * (k / 6)))* 6);
+        // Crane down from above the whole loop, then orbit just behind the coin so the active step is in front.
+        const crane = p3(prog(t, T.S8, T.S8 + 1.6));
+        const a = ringAngle(k);
+        const orbitPos = new THREE.Vector3(RING_C.x + Math.cos(a) * (RING_R + 6.2), 4.4, RING_C.z + Math.sin(a) * (RING_R + 6.2));
+        const orbitLook = new THREE.Vector3(RING_C.x + Math.cos(a) * RING_R * 0.45, 1.5, RING_C.z + Math.sin(a) * RING_R * 0.45);
+        const topPos = new THREE.Vector3(RING_C.x, 17, RING_C.z + 9);
+        camera.position.copy(lerpV(topPos, orbitPos, crane)); camera.lookAt(lerpV(RING_C.clone().setY(0), orbitLook, crane)); camera.fov = 38;
+        camera.updateMatrixWorld();
+        cardList.forEach((c) => c.quaternion.copy(camera.quaternion));
         const on = (i) => prog(t, reach(i), reach(i) + 0.8);
         // 1 watch: the phone shows the loan
-        const ph = phones.studio; ph.position.set(STATION_X[0], 0.95, 0.2); ph.rotation.set(0, Math.PI, 0); ph.scale.setScalar(9);
+        const ph = phones.studio; ph.position.copy(STATION_P[0]).setY(0.95); ph.rotation.set(0, faceOut(0) + Math.PI, 0); ph.scale.setScalar(9);
         drawPhone("watch", 1);
         // 2, 3: the agents' earbuds take their colour as the token arrives
-        stationBuds.l.rotation.y = 0.5; stationBuds.r.rotation.y = Math.PI - 0.5;
+        stationBuds.l.rotation.y = faceOut(1) - Math.PI / 2; stationBuds.r.rotation.y = faceOut(2) - Math.PI / 2;
         stationBuds.l.userData.tip.material.color.copy(new THREE.Color(0xdddddd).lerp(new THREE.Color(C.calliope), on(1)));
         stationBuds.r.userData.tip.material.color.copy(new THREE.Color(0xdddddd).lerp(new THREE.Color(C.selene), on(2)));
         stationBuds.l.position.y = 1.15 + Math.sin(prog(t, reach(1), reach(1) + 0.6) * Math.PI) * 0.15;
@@ -649,18 +693,29 @@
         head.getWorldPosition(hp); head.getWorldQuaternion(hq);
         men.studio.bud.position.copy(hp).add(new THREE.Vector3(0.085, 0.06, 0).applyQuaternion(hq)); men.studio.bud.quaternion.copy(hq);
         const rk = prog(t4, 0.4, 1.2); ripple.visible = rk > 0 && rk < 1;
-        ripple.position.copy(men.studio.bud.position).add(v3(0.06, 0, 0)); ripple.rotation.y = Math.PI / 2;
+        ripple.position.copy(men.studio.bud.position); ripple.quaternion.copy(camera.quaternion);
         ripple.scale.setScalar(1 + rk * 2.5); ripple.material.opacity = 1 - rk;
         // 5: the vault locks, its lamp turns green
         const t5 = t - reach(4);
         vault.userData.door.rotation.z = -p3(prog(t5, 0.1, 0.8)) * Math.PI * 0.75;
         const lit = t5 > 0.8; vault.userData.lamp.material.color.set(lit ? C.ok : 0x555555); vault.userData.lamp.material.emissive.set(lit ? C.ok : 0x000000);
         // 6: the ENS record block turns to face us
-        plate.rotation.y = (1 - p3(on(5))) * 1.4;
+        plate.rotation.y = faceOut(5) + (1 - p3(on(5))) * 1.4;
         // every card springs in when the token reaches its station
-        const cardIn = (i) => 1.0 * Math.max(0.001, spring(prog(t, reach(i) - 0.05, reach(i) + 1.0)));
-        cards.watch.scale.setScalar(cardIn(0)); cards.calliope.scale.setScalar(cardIn(1)); cards.selene.scale.setScalar(cardIn(2)); cards.approve.scale.setScalar(cardIn(3));
-        cards.execute.scale.setScalar(cardIn(4)); cards.record.scale.setScalar(cardIn(5));
+        // The active step's card pops up as a panel on the left of the frame while its log types in,
+        // then flies back to hover over its step (smaller) when the coin moves on.
+        const panel = camera.localToWorld(new THREE.Vector3(-1.05, 0.28, -3.3));
+        cardList.forEach((c, i) => {
+          const pop = spring(prog(t, reach(i) - 0.05, reach(i) + 0.9));
+          const nxt = i < 5 ? reach(i + 1) : 1e6;
+          const out = p3(prog(t, nxt - 0.1, nxt + 0.6));
+          const rest = ringPoint(i, RING_R - 0.3, CARD_Y);
+          c.position.copy(lerpV(panel, rest, out));
+          c.scale.setScalar(Math.max(0.001, lerp(0.44 * pop, 0.55, out)));
+          c.renderOrder = out < 0.5 ? 20 : 0; c.material.depthTest = out >= 0.5;
+        });
+        // the background log types in while the coin sits at the step
+        cardList.forEach((c, i) => c.userData.draw(prog(t, reach(i) + 0.15, reach(i) + 1.25)));
       } else if (t < T.S10) {
         // Shot 9: three logos land one after another, the camera holds
         const lt = t - T.S9;
