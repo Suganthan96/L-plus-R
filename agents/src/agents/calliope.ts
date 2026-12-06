@@ -8,7 +8,7 @@ const groq = createOpenAI({
 
 export const calliope = new Agent({
   name: "calliope",
-  model: groq("openai/gpt-oss-120b"),
+  model: groq(process.env.GROQ_MODEL ?? "openai/gpt-oss-120b"),
   instructions: `
 You are Calliope, the strategist AI of the L+R DeFi guardian system.
 

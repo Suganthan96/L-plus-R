@@ -117,6 +117,9 @@ export async function fetchBtcUsd(): Promise<{ price: number; sources: { name: s
     get("coingecko", "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", (j) => j.bitcoin.usd),
     get("binance", "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT", (j) => parseFloat(j.price)),
     get("coinbase", "https://api.coinbase.com/v2/prices/BTC-USD/spot", (j) => parseFloat(j.data.amount)),
+    // Cloud hosts (US data centres) are often blocked by Binance and rate-limited by CoinGecko: more independent venues.
+    get("kraken", "https://api.kraken.com/0/public/Ticker?pair=XBTUSD", (j) => parseFloat((Object.values(j.result)[0] as { c: string[] }).c[0])),
+    get("bitstamp", "https://www.bitstamp.net/api/v2/ticker/btcusd/", (j) => parseFloat(j.last)),
   ]);
   const sources = results.filter((r): r is PromiseFulfilledResult<{ name: string; price: number }> => r.status === "fulfilled").map((r) => r.value);
   if (sources.length < 2) throw new Error("fewer than 2 BTC price sources available");
