@@ -8,6 +8,8 @@ L+R runs on **Hedera** (the main loan, the guard, the timer, the audit log, the 
 
 > Built for ETHGlobal Agentic Markets 2026. Everything runs on testnets (Hedera testnet, Tachi signet, Sepolia). All transactions linked below are real.
 
+**Detailed docs:** [Hedera](docs/HEDERA.md) · [ENS](docs/ENS.md) · [Tachi (Bitcoin)](docs/TACHI.md)
+
 ---
 
 ## The problem
@@ -302,6 +304,7 @@ The full flow is tested end to end on Tachi: phrase + tap with a device signatur
 | ENSv2 ETHRegistry | `0xD4eBcbBdF463C9c45784603Db0dDD499BC44A8B4` |
 | UserRegistry (lpr.eth) | `0xb82467c20bc54388efc253a19f0b184c0930a479` |
 | Permissioned Resolver | `0x5771cae3c16496382f5f56e480c5dba04e116a3d` |
+| `calliope.lpr.eth` / `selene.lpr.eth` registries (decision subnames) | `0x465301dA0174C47AC61Dd4355CeBCeB1644625eE` / `0x5239407D69b8776B17Bc39e49ce54C6fdFCCcfe2` |
 
 ---
 
