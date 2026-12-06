@@ -10,24 +10,6 @@ L+R runs on **Hedera** (the main loan, the guard, the timer, the audit log, the 
 
 ---
 
-## Contents
-
-1. [The problem](#the-problem)
-2. [The solution](#the-solution)
-3. [How it works](#how-it-works)
-4. [Architecture](#architecture)
-5. [Hedera: what we use and why](#hedera-what-we-use-and-why)
-6. [ENS: what we use and why](#ens-what-we-use-and-why)
-7. [Tachi (Bitcoin): what we use and why](#tachi-bitcoin-what-we-use-and-why)
-8. [What breaks without each piece](#what-breaks-without-each-piece)
-9. [Proof: real transactions](#proof-real-transactions)
-10. [Deployed contracts and addresses](#deployed-contracts-and-addresses)
-11. [Repository layout](#repository-layout)
-12. [Run it yourself](#run-it-yourself)
-13. [Limits and honest notes](#limits-and-honest-notes)
-
----
-
 ## The problem
 
 Borrowing against crypto is simple until the price moves. When collateral falls, the loan's **health factor** drops, and below 1.0 anyone can liquidate it: the borrower loses a chunk of collateral plus a penalty. This happens at 3 a.m., on weekends, while you are driving.
