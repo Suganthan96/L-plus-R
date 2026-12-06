@@ -36,13 +36,29 @@ function silentWav(): string {
  * Prefer the computer's own microphone. Using a Bluetooth earbud's mic switches the earbuds to the mono
  * headset profile, which kills the left/right split (both ears then play the same audio).
  */
+const MIC_KEY = "lpr.builtInMic";
 async function micStream(): Promise<MediaStream> {
   const base = { echoCancellation: true, noiseSuppression: true };
+  // Open the remembered built-in mic directly. Opening the default mic first (even briefly) when the
+  // default is the earbuds flips them into Bluetooth call mode, and then a stem tap means "hang up",
+  // not play/pause, so the page never receives it.
+  const known = localStorage.getItem(MIC_KEY);
+  if (known) {
+    try { return await navigator.mediaDevices.getUserMedia({ audio: { ...base, deviceId: { exact: known } } }); }
+    catch { localStorage.removeItem(MIC_KEY); }
+  }
+  const pre = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.label);
+  const preBuiltIn = pre.find((d) => /macbook|built-in|internal|imac/i.test(d.label));
+  if (preBuiltIn) {
+    localStorage.setItem(MIC_KEY, preBuiltIn.deviceId);
+    return navigator.mediaDevices.getUserMedia({ audio: { ...base, deviceId: { exact: preBuiltIn.deviceId } } });
+  }
   const first = await navigator.mediaDevices.getUserMedia({ audio: base }); // permission → device labels
   const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
   const builtIn = devices.find((d) => /macbook|built-in|internal|imac/i.test(d.label))
     ?? devices.find((d) => d.deviceId !== "default" && !/airpods|buds|bluetooth|headset|hands-free|beats|jbl|sony|bose|nothing|oneplus|galaxy/i.test(d.label));
   const current = first.getAudioTracks()[0]?.getSettings().deviceId;
+  if (builtIn && /macbook|built-in|internal|imac/i.test(builtIn.label)) localStorage.setItem(MIC_KEY, builtIn.deviceId);
   if (!builtIn || builtIn.deviceId === current) return first;
   first.getTracks().forEach((t) => t.stop());
   return navigator.mediaDevices.getUserMedia({ audio: { ...base, deviceId: { exact: builtIn.deviceId } } });

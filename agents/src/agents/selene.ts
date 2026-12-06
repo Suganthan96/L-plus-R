@@ -14,7 +14,7 @@ const seleneModel = hasOpenRouter
   : createOpenAI({
       baseURL: "https://api.groq.com/openai/v1",
       apiKey:  process.env.GROQ_API_KEY,
-    })("openai/gpt-oss-120b");
+    })(process.env.GROQ_MODEL ?? "openai/gpt-oss-120b");
 
 // Selene — the right ear. Guardian. Approves or vetoes Calliope's proposals.
 
@@ -42,7 +42,7 @@ Your role: review Calliope's proposed DeFi action and decide APPROVE or VETO.
    - HF 1.10–1.30 → approve repay up to $50
    - HF < 1.10 → approve maximum safe repay
 4. Financial sanity: does the action make sense?
-5. Urgency match: does urgency match HF?
+5. Urgency label: does Calliope's urgency label match HF? This is advisory only: mention a mismatch in your reasoning, but NEVER veto for it. Veto only when checks 1–4 fail.
 
 ## Response format
 

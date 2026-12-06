@@ -9,7 +9,7 @@ import { buyWithX402 } from "../tools/x402.js";
 import { requestApproval } from "../approvals.js";
 import { logToHCS } from "../tools/hcs.js";
 import { getEnsPolicy, recordDecision, type EnsPolicy, type DecisionInput } from "../tools/ensRecords.js";
-import { HCS_TOPIC_ID, USDC } from "../config.js";
+import { HCS_TOPIC_ID, USDC, LENDING_VAULT } from "../config.js";
 import { readTachiLoan, refreshBtcFeed, executeTachi, tachiGuardPolicy, logToTachi, TACHI } from "../tachi/loan.js";
 
 function policyPrompt(p: EnsPolicy | null): string {
@@ -220,6 +220,8 @@ Analyse and propose one protective action if needed, within the policy.
       }
       return { proposal, position, prices, tachi };
     }
+    // A Hedera repay always pays USDC into the L+R vault: set it here rather than trust the model's spelling.
+    if (proposal.action === "REPAY") { proposal.asset = USDC; proposal.target = LENDING_VAULT; }
     if (proposal.action === "REPAY" || proposal.action === "ADD_COLLATERAL") {
       const cap = [await guardUsdcBalance(), BigInt(Math.round(position.totalDebtUSD * 1e6))]
         .filter((v) => proposal.action === "ADD_COLLATERAL" ? v !== BigInt(Math.round(position.totalDebtUSD * 1e6)) : true)
