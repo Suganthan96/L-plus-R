@@ -38,8 +38,15 @@ contract MockBonzo {
 }
 
 contract MockSaucerSwap {
-    function exactInputSingle(bytes calldata) external payable returns (uint256) { return 0; }
-    function exactInput(bytes calldata, address, uint256, uint256, uint256) external payable returns (uint256) { return 0; }
+    uint256 public lastAmountIn;
+    address public lastTo;
+    function swapExactTokensForTokens(uint256 amountIn, uint256, address[] calldata path, address to, uint256)
+        external returns (uint256[] memory amounts)
+    {
+        lastAmountIn = amountIn; lastTo = to;
+        amounts = new uint256[](path.length);
+        amounts[0] = amountIn;
+    }
 }
 
 contract MockScheduleService {
@@ -296,5 +303,51 @@ contract GuardianGuardTest is Test {
         vm.prank(calliopeAddr);
         _exec(GuardianGuard.ActionType.REPAY, 5e6, address(bonzo), keccak256("tomorrow"), "", 0, 0);
         assertEq(bonzo.lastRepayAmount(), 5e6);
+    }
+
+    // ── 14: swap goes through the V2 router with the guarded asset as path[0] ──
+
+    function test_Swap_V2Router() public {
+        address[] memory path = new address[](2);
+        path[0] = address(usdc); path[1] = makeAddr("whbar");
+        vm.prank(calliopeAddr);
+        guard.execute(GuardianGuard.ExecuteParams({
+            action: GuardianGuard.ActionType.SWAP, asset: address(usdc), amount: 3e6,
+            target: address(saucer), extraData: abi.encode(path, uint256(1), block.timestamp + 60),
+            decisionHash: keccak256("swap-1"), approvalSig: "", deviceKey: deviceKey, walletSig: "", nonce: 0, expiry: 0
+        }));
+        assertEq(saucer.lastAmountIn(), 3e6);
+        assertEq(saucer.lastTo(), owner);
+    }
+
+    function test_Swap_WrongPath_Reverts() public {
+        address[] memory path = new address[](2);
+        path[0] = makeAddr("other"); path[1] = address(usdc);
+        vm.prank(calliopeAddr);
+        vm.expectRevert("bad swap path");
+        guard.execute(GuardianGuard.ExecuteParams({
+            action: GuardianGuard.ActionType.SWAP, asset: address(usdc), amount: 3e6,
+            target: address(saucer), extraData: abi.encode(path, uint256(1), block.timestamp + 60),
+            decisionHash: keccak256("swap-2"), approvalSig: "", deviceKey: deviceKey, walletSig: "", nonce: 0, expiry: 0
+        }));
+    }
+
+    // ── 16: the network executes the schedule as the guard itself (HIP-1215) ──
+
+    function test_TimedProposal_ExecutedBySchedule() public {
+        vm.prank(calliopeAddr);
+        uint256 pid = guard.proposeTimed(GuardianGuard.ActionType.REPAY, address(usdc), 3e6, address(bonzo), "", keccak256("sched"));
+        vm.warp(block.timestamp + 61);
+        vm.prank(address(guard));
+        guard.runTimed(pid);
+        assertEq(bonzo.lastRepayAmount(), 3e6);
+    }
+
+    function test_ReceivesHbarForScheduleFees() public {
+        vm.deal(owner, 10 ether);
+        vm.prank(owner);
+        (bool ok, ) = payable(address(guard)).call{value: 5 ether}("");
+        assertTrue(ok);
+        assertEq(address(guard).balance, 5 ether);
     }
 }

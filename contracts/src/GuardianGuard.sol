@@ -230,9 +230,12 @@ contract GuardianGuard {
         // Schedule the runTimed callback via the Hedera Schedule Service (HIP-1215).
         // expirySecond is an ABSOLUTE timestamp; gasLimit 300_000 covers a Bonzo repay.
         bytes memory callData = abi.encodeCall(this.runTimed, (proposalId));
-        (, address scheduleAddress) = IScheduleService(SCHEDULE_SERVICE).scheduleCall(
-            address(this), execAt, 300_000, 0, callData
+        // The network executes at the expiry second; schedule 2 s after executeAfter so that
+        // block.timestamp inside the scheduled call is never still below it.
+        (int64 rc, address scheduleAddress) = IScheduleService(SCHEDULE_SERVICE).scheduleCall(
+            address(this), execAt + 2, scheduledGasLimit, 0, callData
         );
+        require(rc == 22, "schedule failed"); // 22 = SUCCESS
 
         proposals[proposalId] = TimedProposal({
             action:          action,
@@ -255,6 +258,25 @@ contract GuardianGuard {
     /**
      * @notice Cancel a pending timed proposal.  Can be called by owner or calliope.
      */
+    /// @notice HBAR that pays for this contract's own scheduled executions (HIP-1215: the scheduling contract pays).
+    receive() external payable {}
+
+    /// @notice Gas for the network's scheduled runTimed call. HTS token operations are priced as gas on
+    ///         Hedera, so a repay needs well above 300k. Paid from this contract's HBAR.
+    uint256 public scheduledGasLimit = 1_500_000;
+
+    function setScheduledGasLimit(uint256 g) external onlyOwner { scheduledGasLimit = g; }
+
+    /// @notice Owner recovers tokens or HBAR held by the guard (e.g. when migrating to a new guard).
+    function sweep(address token, uint256 amount, address to) external onlyOwner {
+        require(IERC20(token).transfer(to, amount), "sweep failed");
+    }
+
+    function sweepHbar(uint256 tinybars, address payable to) external onlyOwner {
+        (bool ok, ) = to.call{value: tinybars}("");
+        require(ok, "sweep failed");
+    }
+
     function cancel(uint256 proposalId) external {
         require(msg.sender == owner || msg.sender == calliope, "not authorised");
         TimedProposal storage p = proposals[proposalId];
@@ -271,8 +293,9 @@ contract GuardianGuard {
      *         Can also be called manually by calliope once executeAfter has passed.
      */
     function runTimed(uint256 proposalId) external {
+        // HIP-1215 executes the scheduled call with this contract as msg.sender (it is also the payer).
         require(
-            msg.sender == SCHEDULE_SERVICE || msg.sender == calliope,
+            msg.sender == address(this) || msg.sender == calliope,
             "not authorised"
         );
         TimedProposal storage p = proposals[proposalId];
@@ -335,8 +358,8 @@ contract GuardianGuard {
             abi.encodeWithSignature("associateToken(address,address)", address(this), token)
         );
         int32 code = success ? abi.decode(result, (int32)) : int32(0);
-        // 22 = SUCCESS, 167 = TOKEN_ALREADY_ASSOCIATED_TO_ACCOUNT (both are OK)
-        require(success && (code == 22 || code == 167), "HTS association failed");
+        // 22 = SUCCESS, 194 = TOKEN_ALREADY_ASSOCIATED_TO_ACCOUNT (both are OK)
+        require(success && (code == 22 || code == 194), "HTS association failed");
     }
 
     // ─── Internal helpers ────────────────────────────────────────────────────
@@ -357,11 +380,11 @@ contract GuardianGuard {
             IBonzoLend(target).deposit(asset, amount, owner, 0);
 
         } else if (action == ActionType.SWAP) {
-            ISaucerSwap.ExactInputSingleParams memory params =
-                abi.decode(extraData, (ISaucerSwap.ExactInputSingleParams));
-            params.amountIn = amount;
-            params.recipient = owner;
-            ISaucerSwap(target).exactInputSingle(params);
+            // extraData = abi.encode(address[] path, uint256 amountOutMin, uint256 deadline)
+            (address[] memory path, uint256 amountOutMin, uint256 deadline) =
+                abi.decode(extraData, (address[], uint256, uint256));
+            require(path.length >= 2 && path[0] == asset, "bad swap path");
+            ISaucerSwap(target).swapExactTokensForTokens(amount, amountOutMin, path, owner, deadline);
         }
     }
 
