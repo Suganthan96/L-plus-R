@@ -164,7 +164,7 @@ export async function GET() {
 // Fetch ERC-8004 agent identities from AgentRegistry on Hedera testnet
 async function fetchAgentIdentities() {
   try {
-    const totalRaw = await ethCall(AGENT_REGISTRY, SEL_TOTAL_AGENTS);
+    const [totalRaw, registrations] = await Promise.all([ethCall(AGENT_REGISTRY, SEL_TOTAL_AGENTS), agentRegistrations()]);
     const total    = Number(decodeUint(totalRaw));
 
     const agents = await Promise.all(
@@ -181,7 +181,7 @@ async function fetchAgentIdentities() {
           const json = uri.replace("data:application/json,", "");
           meta = JSON.parse(json);
         } catch { /* keep null */ }
-        return { agentId: id, uri, meta };
+        return { agentId: id, uri, meta, registration: registrations.get(id) ?? null };
       }),
     );
 
@@ -189,4 +189,21 @@ async function fetchAgentIdentities() {
   } catch (e) {
     return { registry: AGENT_REGISTRY, error: String(e).slice(0, 80), agents: [] };
   }
+}
+
+// keccak256("AgentRegistered(uint256,address,string)"): emitted once per agent by the ERC-8004 registry
+const TOPIC_AGENT_REGISTERED = "0x0d063c6022";
+
+/** The Hedera transaction that registered each agent, read from the registry's event logs on the mirror node. */
+async function agentRegistrations() {
+  const out = new Map<number, { txHash: string; timestamp: string; owner: string }>();
+  try {
+    const r = await fetch(`${MIRROR}/api/v1/contracts/0.0.11742822/results/logs?limit=100&order=asc`, { cache: "no-store" });
+    const j = await r.json() as { logs?: { transaction_hash: string; timestamp: string; topics: string[] }[] };
+    for (const l of j.logs ?? []) {
+      if (!l.topics[0]?.startsWith(TOPIC_AGENT_REGISTERED)) continue;
+      out.set(Number(BigInt(l.topics[1])), { txHash: l.transaction_hash, timestamp: l.timestamp, owner: "0x" + l.topics[2].slice(-40) });
+    }
+  } catch { /* registry still readable without the tx links */ }
+  return out;
 }
