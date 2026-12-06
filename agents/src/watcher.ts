@@ -12,8 +12,17 @@
  *   HCS_TOPIC_ID            — (optional) HCS topic for audit log
  */
 
+import "dotenv/config";
 import { mastra } from "./mastra/index.js";
 import { POLL_INTERVAL_MS } from "./config.js";
+import { writeHeartbeat } from "./tools/ensRecords.js";
+import { fetchHealthFactor } from "./tools/lending.js";
+import { fetchPrices } from "./tools/prices.js";
+import { logToHCS } from "./tools/hcs.js";
+import { RuntimeContext } from "@mastra/core/di";
+import { startAgentServer, onRunCycle } from "./server.js";
+
+const HEARTBEAT_MS = 10 * 60_000;
 
 const OWNER_ADDRESS = process.env.OWNER_ADDRESS;
 
@@ -33,35 +42,71 @@ if (!process.env.CALLIOPE_PK) {
 }
 
 let tickCount = 0;
+let running = false;
 
 async function tick() {
+  if (running) return; // a cycle may wait minutes for the user's approval
+  running = true;
   tickCount++;
   const ts = new Date().toISOString();
   console.log(`\n[${ts}] ── Tick ${tickCount} ──────────────────────────`);
 
   try {
     const wf  = mastra.getWorkflow("guardianCycle");
-    const run = await wf.createRun();
+    const run = await wf.createRunAsync();
     const result = await run.start({ inputData: { walletAddress: OWNER_ADDRESS! } });
 
     if (result.status === "success") {
-      const out = result.result;
-      if (out.executed) {
+      const out = result.result as { executed: boolean; txHash?: string; skipReason?: string };
+      if (out?.executed) {
         console.log(`  ✅ Action executed — tx: ${out.txHash}`);
+      } else if (out?.skipReason) {
+        const short = out.skipReason.slice(0, 120);
+        console.log(`  — ${short.startsWith("Vetoed") ? "🛡️  VETO" : "⏭️  Skip"}: ${short}`);
       } else {
-        console.log(`  — No action: ${out.skipReason}`);
+        console.log(`  ⚠️  Execute returned no result (on-chain revert — no real position)`);
       }
     } else {
       console.error(`  ❌ Workflow ${result.status}:`, result);
     }
   } catch (err) {
     console.error(`  ❌ Tick error:`, err);
+  } finally {
+    running = false;
   }
 }
+
+async function heartbeat() {
+  const runtimeContext = new RuntimeContext();
+  try {
+    const [pos, prices] = await Promise.all([
+      fetchHealthFactor.execute!({ context: { walletAddress: OWNER_ADDRESS! }, runtimeContext }),
+      fetchPrices.execute!({ context: {}, runtimeContext }),
+    ]);
+    const fields = {
+      "health-factor": pos.healthFactor.toFixed(4),
+      "hbar-usd": prices.hbarUsd.toFixed(4),
+      "agents": "calliope,selene:online",
+    };
+    const hcs = await logToHCS.execute!({
+      context: { level: "INFO", event: "HEARTBEAT", details: JSON.stringify(fields) },
+      runtimeContext,
+    }).catch(() => ({ sequenceNumber: undefined }));
+    const tx = await writeHeartbeat({ ...fields, ...(hcs.sequenceNumber ? { hcs: `${process.env.HCS_TOPIC_ID}#${hcs.sequenceNumber}` } : {}) });
+    console.log(`  💓 heartbeat → status.lpr.eth (tx ${tx})`);
+  } catch (err) {
+    console.error("  heartbeat failed:", err instanceof Error ? err.message : err);
+  }
+}
+
+startAgentServer();
+onRunCycle(() => { void tick(); });
 
 // Run immediately, then on interval
 tick();
 setInterval(tick, POLL_INTERVAL_MS);
+heartbeat();
+setInterval(heartbeat, HEARTBEAT_MS);
 
 console.log(`L+R watcher started — polling every ${POLL_INTERVAL_MS / 1000}s`);
 console.log(`Watching: ${OWNER_ADDRESS}`);
