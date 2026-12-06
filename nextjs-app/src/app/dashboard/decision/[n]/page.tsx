@@ -1,27 +1,43 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import type { DecisionDetail } from "@/lib/ens";
 import { AppShell, PageIntro, Section, Grid, Cell, Stat, Pill, Tag, ExtLink, tone } from "@/components/app/ui";
 import { outcomeOf } from "@/lib/outcome";
+import { decisionChain } from "@/lib/decisionChain";
+import { useChain } from "@/lib/chain";
 
 type Detail = DecisionDetail & {
+  tachiAudit: { hash: string; found: boolean; id?: number; height?: number; ts?: string; contract?: string; link: string; text?: string; parsed?: Record<string, unknown> | null } | null;
   hcsEntry: { topic: string; seq: number; firstSeq: number; chunks: number; ts: string; text: string; parsed: Record<string, unknown> | null } | null;
   hederaTx: { hash: string; found: boolean; result?: string; status?: string; gasUsed?: number; from?: string; to?: string; timestamp?: string } | null;
 };
 
 const ENS_APP = "https://sepolia.app.ens.domains";
 const HASHSCAN = "https://hashscan.io/testnet";
+const TACHISCAN = "https://signet.tachibtcscan.com";
 const USDC = "0x0000000000000000000000000000000000001549";
+const TACHI_TUSD = "0x9fbc75061de88769a10e20e66520089c1dfe2260"; // test tUSD on Tachi signet
 
-const tsOf = (consensus?: string) => (consensus ? new Date(Number(consensus.split(".")[0]) * 1000).toLocaleString() : "—");
+// Hedera consensus timestamps are "seconds.nanos"; Tachi block times arrive as ISO strings.
+const tsOf = (ts?: string) => (!ts ? "—" : /^\d+(\.\d+)?$/.test(ts) ? new Date(Number(ts.split(".")[0]) * 1000).toLocaleString() : new Date(ts).toLocaleString());
 
 export default function DecisionPage() {
   const { n } = useParams<{ n: string }>();
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const chain = useChain();
+  const router = useRouter();
+  const [chains, setChains] = useState<{ n: number; chain: "hedera" | "tachi" }[] | null>(null);
+  useEffect(() => {
+    fetch("/api/ens/chains", { cache: "no-store" }).then((r) => r.json()).then((j) => Array.isArray(j) && setChains(j)).catch(() => {});
+  }, []);
+  // Neighbours on the selected network, so ← / → never cross to the other chain.
+  const same = (chains ?? []).filter((x) => x.chain === chain).map((x) => x.n);
+  const prevN = [...same].reverse().find((x) => x < Number(n));
+  const nextN = same.find((x) => x > Number(n));
 
   useEffect(() => {
     fetch(`/api/ens/decision/${n}`, { cache: "no-store" })
@@ -31,13 +47,24 @@ export default function DecisionPage() {
 
   const c = d?.calliope, s = d?.selene;
   const o = outcomeOf(c?.result, c?.approval);
-  const amount = c?.["decision.amount"] ? Number(c["decision.amount"]) / ((c["decision.asset"] ?? "").toLowerCase() === USDC ? 1e6 : 1e8) : null;
-  const unit = (c?.["decision.asset"] ?? "").toLowerCase() === USDC ? "USDC" : "WHBAR";
+  const asset = (c?.["decision.asset"] ?? "").toLowerCase();
+  const onTachi = asset === TACHI_TUSD || !!c?.["tachi-tx"];
+  const stable = asset === USDC || asset === TACHI_TUSD;
+  const amount = c?.["decision.amount"] ? Number(c["decision.amount"]) / (stable ? 1e6 : 1e8) : null;
+  const unit = asset === TACHI_TUSD ? "tUSD" : asset === USDC ? "USDC" : "WHBAR";
   const tx = d?.hederaTx;
+  const thisChain = c ? decisionChain(c) : null;
+  // Viewing a decision from the other network (e.g. Tachi while Hedera is selected): go to the nearest one on the selected network.
+  useEffect(() => {
+    if (!thisChain || !chains || thisChain === chain) return;
+    const target = prevN ?? nextN;
+    router.replace(target ? `/dashboard/decision/${target}?chain=${chain}` : `/dashboard?chain=${chain}#decisions`);
+  }, [thisChain, chain, chains, prevN, nextN, router]);
+  const tachiTx = c?.["tachi-tx"] ?? null;
 
   return (
     <AppShell>
-      <PageIntro eyebrow={`Decision #${n} · ENS + Hedera`} title={d ? <>{c?.["decision.action"] ?? "—"} {amount ?? ""} {amount !== null ? unit : ""}</> : err ? "Not found" : "Loading…"}
+      <PageIntro eyebrow={`Decision #${n} · ENS + ${onTachi ? "Bitcoin (Tachi)" : "Hedera"}`} title={d ? <>{c?.["decision.action"] ?? "—"} {amount ?? ""} {amount !== null ? unit : ""}</> : err ? "Not found" : "Loading…"}
         aside={<Pill variant="outline" href="/dashboard">← Dashboard</Pill>}>
         {err ? <span style={{ color: tone.bad }}>{err}</span> : d ? (
           <>
@@ -69,9 +96,18 @@ export default function DecisionPage() {
             </Grid>
           </Section>
 
-          <Section id="transaction" index={3} eyebrow="Hedera" title="Transaction"
-            meta={tx ? "Read from Hedera's mirror node." : "No transaction: nothing moved on-chain for this decision."}>
-            {tx ? (
+          <Section id="transaction" index={3} eyebrow={onTachi ? "Bitcoin · Tachi signet" : "Hedera"} title="Transaction"
+            meta={tx ? "Read from Hedera's mirror node." : tachiTx ? "Executed through TachiGuard on Tachi signet. Its tBTC and tUSD are test tokens." : "No transaction: nothing moved on-chain for this decision."}>
+            {!tx && tachiTx ? (
+              <Grid cols={2}>
+                <Cell label="Transaction on Tachi">
+                  <ExtLink href={tachiTx} mono>{tachiTx.split("/tx/")[1] ?? tachiTx}</ExtLink>
+                </Cell>
+                <Cell label="Guard">
+                  <p className="t5 text-w70">TachiGuard checked the policy{c?.approval?.startsWith("phrase+tap") ? " and your device signature" : ""} on-chain and recorded the decision hash.</p>
+                </Cell>
+              </Grid>
+            ) : tx ? (
               <Grid cols={2}>
                 <Cell label="Transaction hash">
                   <ExtLink href={`${HASHSCAN}/transaction/${tx.hash}`} mono>{tx.hash}</ExtLink>
@@ -104,6 +140,15 @@ export default function DecisionPage() {
             </Grid>
           </Section>
 
+          {d.tachiAudit ? (
+          <Section id="audit" index={5} eyebrow="Tachi audit log" title="Audit entry"
+            meta={d.tachiAudit.found ? `TachiAuditLog ${d.tachiAudit.contract?.slice(0, 10)}… · entry #${d.tachiAudit.id} · block ${d.tachiAudit.height} · ${tsOf(d.tachiAudit.ts)}` : "Not readable from Tachi yet."}
+            aside={<Pill variant="outline" href={d.tachiAudit.link} external>View on Tachi</Pill>}>
+            {d.tachiAudit.parsed ? <AuditEntry e={d.tachiAudit.parsed} tachi /> : d.tachiAudit.text ? (
+              <Cell label="Raw entry"><pre className="font-mono text-w100" style={{ fontSize: 13, whiteSpace: "pre-wrap", wordBreak: "break-all", margin: 0 }}>{d.tachiAudit.text}</pre></Cell>
+            ) : <p className="t5 text-w70">—</p>}
+          </Section>
+          ) : (
           <Section id="audit" index={5} eyebrow="Hedera Consensus Service" title="Audit entry"
             meta={d.hcsEntry ? `Topic ${d.hcsEntry.topic} · message #${d.hcsEntry.seq}${d.hcsEntry.chunks > 1 ? ` (${d.hcsEntry.chunks} chunks from #${d.hcsEntry.firstSeq})` : ""} · ${tsOf(d.hcsEntry.ts)}` : undefined}
             aside={d.hcsEntry && <Pill variant="outline" href={`${HASHSCAN}/topic/${d.hcsEntry.topic}/message/${d.hcsEntry.seq}`} external>View on HashScan</Pill>}>
@@ -111,11 +156,12 @@ export default function DecisionPage() {
               <Cell label="Raw message"><pre className="font-mono text-w100" style={{ fontSize: 13, whiteSpace: "pre-wrap", wordBreak: "break-all", margin: 0 }}>{d.hcsEntry.text}</pre></Cell>
             ) : <p className="t5 text-w70">No HCS entry linked.</p>}
           </Section>
+          )}
 
           <p className="t5 text-w70" style={{ marginTop: 24 }}>
-            <Link href={`/dashboard/decision/${Number(n) - 1}`} className="underline">← Decision #{Number(n) - 1}</Link>
-            {"   ·   "}
-            <Link href={`/dashboard/decision/${Number(n) + 1}`} className="underline">Decision #{Number(n) + 1} →</Link>
+            {prevN && <Link href={`/dashboard/decision/${prevN}?chain=${chain}`} className="underline">← Decision #{prevN}</Link>}
+            {prevN && nextN && "   ·   "}
+            {nextN && <Link href={`/dashboard/decision/${nextN}?chain=${chain}`} className="underline">Decision #{nextN} →</Link>}
           </p>
         </>
       )}
@@ -139,14 +185,15 @@ function Field({ label, children, mono }: { label: string; children: React.React
 }
 
 function usdcOf(amount: unknown, asset: unknown) {
-  const a = Number(amount ?? 0), isUsdc = String(asset ?? "").toLowerCase() === USDC;
-  return `${a / (isUsdc ? 1e6 : 1e8)} ${isUsdc ? "USDC" : "WHBAR"}`;
+  const a = Number(amount ?? 0), id = String(asset ?? "").toLowerCase();
+  const unit = id === TACHI_TUSD ? "tUSD" : id === USDC ? "USDC" : "WHBAR";
+  return `${a / (unit === "WHBAR" ? 1e8 : 1e6)} ${unit}`;
 }
 
-function AuditEntry({ e }: { e: Obj }) {
+function AuditEntry({ e, tachi = false }: { e: Obj; tachi?: boolean }) {
   const p = (e.proposal ?? {}) as Obj, v = (e.verdict ?? {}) as Obj;
   const level = str(e.level) ?? "INFO";
-  const known = new Set(["ts", "level", "event", "reason", "requestedUsd", "proposal", "verdict", "approvalId", "txHash", "decisionHash", "x402Tx", "x402Payer", "schedule", "scheduleTx", "proposalId", "cancelTx", "error", "blockedBy"]);
+  const known = new Set(["ts", "level", "event", "reason", "requestedUsd", "proposal", "verdict", "approvalId", "txHash", "decisionHash", "x402Tx", "x402Payer", "schedule", "scheduleTx", "proposalId", "cancelTx", "error", "blockedBy", "chain", "tachiTx", "approval"]);
   const extra = Object.entries(e).filter(([k, val]) => !known.has(k) && val !== undefined && val !== null && val !== "");
   const tx = str(e.txHash) ?? str(e.scheduleTx);
   const x402 = str(e.x402Tx);
@@ -169,7 +216,7 @@ function AuditEntry({ e }: { e: Obj }) {
           <Field label="Amount executed">{p.amount ? usdcOf(p.amount, p.asset) : "—"}</Field>
           {e.requestedUsd !== undefined && <Field label="Amount requested">${String(e.requestedUsd)}</Field>}
           <Field label="Urgency">{str(p.urgency) ?? "—"}{p.confidence !== undefined ? ` · confidence ${Math.round(Number(p.confidence) * 100)}%` : ""}</Field>
-          <Field label="Target" mono>{str(p.target) ? <ExtLink href={`${HASHSCAN}/contract/${p.target}`} mono>{String(p.target)}</ExtLink> : "—"}</Field>
+          <Field label="Target" mono>{str(p.target) ? <ExtLink href={tachi ? `${TACHISCAN}/address/${p.target}` : `${HASHSCAN}/contract/${p.target}`} mono>{String(p.target)}</ExtLink> : "—"}</Field>
           <Field label="Asset" mono>{str(p.asset) ?? "—"}</Field>
           <Field label="Reasoning">{str(p.reasoning) ?? "—"}</Field>
         </Cell>
@@ -181,6 +228,8 @@ function AuditEntry({ e }: { e: Obj }) {
       </Grid>
 
       <Cell label="On-chain references">
+        {str(e.tachiTx) && <Field label="Tachi transaction" mono><ExtLink href={String(e.tachiTx)} mono>{String(e.tachiTx).split("/tx/")[1] ?? String(e.tachiTx)}</ExtLink></Field>}
+        {str(e.approval) && <Field label="Approval">{String(e.approval)}</Field>}
         {tx && <Field label="Hedera transaction" mono><ExtLink href={`${HASHSCAN}/transaction/${tx}`} mono>{tx}</ExtLink></Field>}
         {str(e.schedule) && <Field label="Hedera schedule" mono><ExtLink href={`${HASHSCAN}/schedule/${e.schedule}`} mono>{String(e.schedule)}</ExtLink></Field>}
         {str(e.proposalId) && <Field label="Guard proposal">#{String(e.proposalId)}</Field>}
@@ -192,7 +241,7 @@ function AuditEntry({ e }: { e: Obj }) {
       </Cell>
 
       <details>
-        <summary className="text-label-3 text-w70" style={{ cursor: "pointer" }}>Raw JSON (exactly as stored on HCS)</summary>
+        <summary className="text-label-3 text-w70" style={{ cursor: "pointer" }}>Raw JSON (exactly as stored on {tachi ? "Tachi" : "HCS"})</summary>
         <pre className="font-mono text-w70" style={{ fontSize: 12, lineHeight: 1.6, whiteSpace: "pre-wrap", wordBreak: "break-all", marginTop: 12 }}>{JSON.stringify(e, null, 2)}</pre>
       </details>
     </div>

@@ -9,3 +9,4 @@ export function outcomeOf(result?: string | null, approval?: string | null) {
   return { label: result ?? "—", color: tone.warn };
 }
 
+

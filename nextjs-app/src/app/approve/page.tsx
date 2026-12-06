@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { AppShell, PageIntro, Section, Grid, Cell, Pill, Tag, tone } from "@/components/app/ui";
+import { useChain } from "@/lib/chain";
 
 const AGENT = process.env.NEXT_PUBLIC_AGENT_URL ?? "http://localhost:8787";
 const DEVICE_KEY = "lpr.deviceKey.v1";
@@ -54,6 +55,7 @@ function urlBase64ToUint8Array(b64: string) {
 }
 
 export default function ApprovePage() {
+  const chain = useChain();
   const [deviceKey, setDeviceKey] = useState<`0x${string}` | null>(null);
   const [registered, setRegistered] = useState<boolean | null>(null);
   const [approvals, setApprovals] = useState<Approval[]>([]);
@@ -74,13 +76,15 @@ export default function ApprovePage() {
   const [status, setStatus] = useState<string>("");
   const [demo, setDemo] = useState<{ busy: boolean; msg?: string; bad?: boolean }>({ busy: false });
 
-  async function createDanger() {
-    setDemo({ busy: true, msg: "Borrowing on the real vault to push the loan near liquidation…" });
+  async function createDanger(chain: "hedera" | "tachi" = "hedera") {
+    setDemo({ busy: true, msg: chain === "tachi" ? "Borrowing test tUSD on the Bitcoin (Tachi) vault to push that loan near liquidation…" : "Borrowing on the real vault to push the loan near liquidation…" });
     try {
-      const r = await fetch(`${AGENT}/demo/danger`, { method: "POST" });
+      const r = await fetch(`${AGENT}/demo/danger${chain === "tachi" ? "?chain=tachi" : ""}`, { method: "POST" });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? r.statusText);
-      setDemo({ busy: false, msg: `Health factor ${j.healthFactor.toFixed(3)} · debt $${j.debtUSD.toFixed(2)} · guard holds $${j.guardUSDC.toFixed(2)}. ${j.txs.length} real tx${j.txs.length === 1 ? "" : "s"} on Hedera. The agents are deciding now…` });
+      setDemo({ busy: false, msg: chain === "tachi"
+        ? `Bitcoin loan: health factor ${j.healthFactor.toFixed(3)} · debt ${j.debtUSD.toFixed(2)} tUSD · guard holds ${j.guardUsd.toFixed(2)} tUSD. ${j.txs.length} tx${j.txs.length === 1 ? "" : "s"} on Tachi signet (test tokens). The agents are deciding now…`
+        : `Health factor ${j.healthFactor.toFixed(3)} · debt $${j.debtUSD.toFixed(2)} · guard holds $${j.guardUSDC.toFixed(2)}. ${j.txs.length} real tx${j.txs.length === 1 ? "" : "s"} on Hedera. The agents are deciding now…` });
     } catch (e) {
       setDemo({ busy: false, bad: true, msg: e instanceof Error ? e.message : String(e) });
     }
@@ -420,7 +424,8 @@ export default function ApprovePage() {
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             {active && <span className="t4" style={{ color: statusColor(active.status) }}>{active.status}</span>}
             {active && <Pill variant="outline" onClick={() => setFocusId(null)}>Close</Pill>}
-            <Pill variant="outline" onClick={createDanger} disabled={demo.busy}>{demo.busy ? "Creating…" : "Create danger (demo)"}</Pill>
+            {/* One demo button: it follows the header's Hedera / Tachi switch */}
+            <Pill variant="outline" onClick={() => createDanger(chain)} disabled={demo.busy}>{demo.busy ? "Creating…" : chain === "tachi" ? "Create danger on Bitcoin (demo)" : "Create danger (demo)"}</Pill>
           </div>
         )}
       >

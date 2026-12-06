@@ -86,11 +86,13 @@ async function guardPolicyVersion(): Promise<number | null> {
   } catch { return null; }
 }
 
+import { decisionChain } from "./decisionChain";
+
 const AGENT_KEYS = ["class", "schema", "agent-context", "agent-endpoint[mcp]", "agent-endpoint[a2a]", "agent-endpoint[web]", "payment-preference"] as const;
 const DECISION_KEYS = ["decision.action", "decision.asset", "decision.amount", "decision.verdict", "decision.reasoning",
-  "decision.ts", "reasoning-hash", "signature", "policy-version", "approval", "hcs", "hedera-tx", "result"] as const;
+  "decision.ts", "reasoning-hash", "signature", "policy-version", "approval", "hcs", "hedera-tx", "tachi-tx", "tachi-audit", "chain", "result"] as const;
 
-export async function loadEnsState(decisionLimit = 8) {
+export async function loadEnsState(decisionLimit = 16) {
   const resolver = await client.getEnsResolver({ name: ROOT }).catch(() => null);
 
   const [root, status, guardVersion, rootAddr] = await Promise.all([
@@ -187,3 +189,13 @@ export async function loadDecision(n: number) {
   };
 }
 export type DecisionDetail = NonNullable<Awaited<ReturnType<typeof loadDecision>>>;
+
+/** Which network each decision belongs to (for the Hedera / Tachi switch). Only reads a few keys per decision. */
+export async function loadDecisionChains() {
+  const counter = Number((await text(`status.${ROOT}`, "decision-counter")) ?? "0") || 0;
+  const ids = Array.from({ length: counter }, (_, i) => i + 1);
+  return Promise.all(ids.map(async (n) => {
+    const r = await texts(`${n}.calliope.${ROOT}`, ["chain", "tachi-tx", "tachi-audit", "decision.asset"] as const);
+    return { n, chain: decisionChain(r) };
+  }));
+}

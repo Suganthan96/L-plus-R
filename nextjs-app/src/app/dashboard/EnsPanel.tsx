@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { outcomeOf } from "@/lib/outcome";
+import { decisionChain } from "@/lib/decisionChain";
+import { useChain } from "@/lib/chain";
 import type { EnsState } from "@/lib/ens";
 import { Section, Grid, Cell, Box, Tag, ExtLink, tone, short } from "@/components/app/ui";
 
@@ -18,6 +20,7 @@ function hcsLink(ref?: string | null) {
 
 export default function EnsPanel() {
   const [s, setS] = useState<EnsState | null>(null);
+  const chain = useChain();
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -42,6 +45,8 @@ export default function EnsPanel() {
       </Section>
     );
   }
+  // Follow the header's Hedera / Tachi switch.
+  const shown = s.decisions.filter((d) => decisionChain(d.calliope) === chain);
 
   const policy = s.root.policy as Record<string, number | string> | null;
 
@@ -84,10 +89,10 @@ export default function EnsPanel() {
         </p>
       </Cell>
 
-      <p id="decisions" className="t3 text-w100" style={{ fontSize: 28, margin: "8px 0 24px", scrollMarginTop: 24 }}>Decision records</p>
-      {s.decisions.length === 0 && <p className="t5 text-w70" style={{ marginTop: 12 }}>No decisions recorded yet.</p>}
+      <p id="decisions" className="t3 text-w100" style={{ fontSize: 28, margin: "8px 0 24px", scrollMarginTop: 24 }}>Decision records · {chain === "tachi" ? "Bitcoin (Tachi)" : "Hedera"}</p>
+      {shown.length === 0 && <p className="t5 text-w70" style={{ marginTop: 12 }}>No {chain === "tachi" ? "Tachi" : "Hedera"} decisions among the latest records.</p>}
       <Box style={{ padding: "8px 28px" }}>
-        {s.decisions.map((d, i) => {
+        {shown.map((d, i) => {
           const c = d.calliope, se = d.selene;
           const o = outcomeOf(c.result, c.approval);
           return (
@@ -95,7 +100,7 @@ export default function EnsPanel() {
               <div style={{ minWidth: 0 }}>
                 <p className="t4">
                   <Link href={`/dashboard/decision/${d.n}`} className="hover:underline"><span style={{ color: o.color }}>#{d.n} {o.label}</span></Link>
-                  <span className="text-w100"> · {c["decision.action"] ?? "—"} {c["decision.amount"] ? `${Number(c["decision.amount"]) / 1e6} USDC` : ""}</span>
+                  <span className="text-w100"> · {c["decision.action"] ?? "—"} {c["decision.amount"] ? `${Number(c["decision.amount"]) / 1e6} ${decisionChain(c) === "tachi" ? "tUSD" : "USDC"}` : ""}</span>
                   <span className="text-w70"> · Selene {se["decision.verdict"] ?? "—"}</span>
                 </p>
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginTop: 12 }}>
@@ -105,6 +110,8 @@ export default function EnsPanel() {
                   <Tag ok={se.signatureCheck.valid}>Selene sig</Tag>
                   {hcsLink(c.hcs)}
                   {c["hedera-tx"] && <ExtLink href={`https://hashscan.io/testnet/transaction/${c["hedera-tx"]}`}>Hedera tx</ExtLink>}
+                  {c["tachi-audit"] && <ExtLink href={`https://signet.tachibtcscan.com/tx/${c["tachi-audit"].replace(/^0x/, "")}`}>Tachi audit</ExtLink>}
+                  {c["tachi-tx"] && <ExtLink href={c["tachi-tx"]}>Tachi tx</ExtLink>}
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>

@@ -3,7 +3,33 @@
  * One decision record from ENS (n.calliope.lpr.eth + n.selene.lpr.eth), with signature checks,
  * plus the matching HCS audit entry and the Hedera transaction result from the mirror node.
  */
+import { decodeEventLog, parseAbi, type Hex } from "viem";
 import { loadDecision } from "@/lib/ens";
+
+const TACHI_RPC = "https://rpc-signet.tachibtc.com";
+const TACHI_EXPLORER = "https://signet.tachibtcscan.com";
+const TACHI_AUDIT = "0x34ed2638b9d76252308411990608eedb23bb996a"; // TachiAuditLog on Tachi signet
+const AUDIT_EVENT = parseAbi(["event Logged(uint256 indexed id, string level, string eventName, string entry)"]);
+
+/** Bitcoin-side decisions: reads the TachiAuditLog entry back from the transaction receipt on Tachi. */
+async function tachiAuditEntry(hash: string | null | undefined) {
+  if (!hash) return null;
+  try {
+    const r = await fetch(`${TACHI_RPC}/tachi_evmReceipt?hash=${hash.replace(/^0x/, "")}`, { cache: "no-store" }).then((x) => x.json()) as
+      { height?: number; block_time?: number; status?: number; logs?: { address: string; topics: string[]; data: string }[] };
+    const log = (r.logs ?? []).find((l) => l.address.toLowerCase() === TACHI_AUDIT);
+    if (!log) return { hash, found: false, link: `${TACHI_EXPLORER}/tx/${hash.replace(/^0x/, "")}` };
+    const hex = (s: string) => (s.startsWith("0x") ? s : `0x${s}`) as Hex;
+    const ev = decodeEventLog({ abi: AUDIT_EVENT, topics: log.topics.map(hex) as [Hex, ...Hex[]], data: hex(log.data) });
+    const text = ev.args.entry;
+    let parsed: Record<string, unknown> | null = null;
+    try { parsed = JSON.parse(text); } catch { /* raw */ }
+    return {
+      hash, found: true, id: Number(ev.args.id), height: r.height, ts: r.block_time ? new Date(r.block_time * 1000).toISOString() : undefined,
+      contract: TACHI_AUDIT, link: `${TACHI_EXPLORER}/tx/${hash.replace(/^0x/, "")}`, text, parsed,
+    };
+  } catch { return { hash, found: false, link: `${TACHI_EXPLORER}/tx/${hash.replace(/^0x/, "")}` }; }
+}
 
 const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
 
@@ -54,8 +80,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/ens/decision/[n
   try {
     const d = await loadDecision(id);
     if (!d) return Response.json({ error: `decision ${id} not found on ENS` }, { status: 404 });
-    const [hcs, tx] = await Promise.all([hcsEntry(d.calliope.hcs), hederaTx(d.calliope["hedera-tx"])]);
-    return Response.json({ ...d, hcsEntry: hcs, hederaTx: tx });
+    const [hcs, tx, tachiAudit] = await Promise.all([hcsEntry(d.calliope.hcs), hederaTx(d.calliope["hedera-tx"]), tachiAuditEntry(d.calliope["tachi-audit"])]);
+    return Response.json({ ...d, hcsEntry: hcs, hederaTx: tx, tachiAudit });
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
   }
