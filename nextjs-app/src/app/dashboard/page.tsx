@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import EnsPanel from "./EnsPanel";
 import TachiView from "./TachiView";
+import { LoanStory, GuardianLoop, HealthBar, MoneyBar, LimitsLadder, stageOf, useApprovals, useNow, type LoanView } from "./Visuals";
 import { useChain } from "@/lib/chain";
 import { AppShell, PageIntro, Section, Grid, Cell, Box, Stat, Pill, Tag, ExtLink, CardTitle, tone, short } from "@/components/app/ui";
 
@@ -26,6 +27,7 @@ type AgentIdentity = {
   agentId: number;
   uri: string;
   meta: AgentMeta | null;
+  registration?: { txHash: string; timestamp: string; owner: string } | null;
 };
 
 type GuardianState = {
@@ -130,11 +132,46 @@ export default function Dashboard() {
   }, [refresh]);
 
   const chain = useChain();
+  const now = useNow();
+  const hederaApprovals = useApprovals("hedera");
   const p = state?.position;
   const g = state?.guardian;
   const hf = p?.healthFactor ?? 0;
   const hfText = !p || hf === 0 ? "—" : hf > 900 ? "∞" : hf.toFixed(3);
   const hfColor = HF_COLOR[p?.hfStatus ?? "no-position"];
+
+  const agentsSection = (
+    <Section id="agents" index={1} eyebrow="Agents" title="The agents" meta={state?.agents ? `ERC-8004 registry ${short(state.agents.registry, 6)} · Hedera ${state.agents.hederaId} · ${state.agents.agents.length} registered` : "ERC-8004 identity registry on Hedera"}>
+        <Grid cols={2}>
+          {AGENTS.map((a) => {
+            const identity = state?.agents?.agents?.find((x) => x.agentId === a.agentId);
+            const registered = !!identity;
+            const reg = identity?.registration;
+            return (
+              <Cell key={a.name} accent={a.color}>
+                <p className="text-label-1" style={{ color: a.color, marginBottom: 22, textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 11 }}>{a.ear}</p>
+                <CardTitle>{a.name}</CardTitle>
+                <p className="t4 text-w70" style={{ marginTop: 22, lineHeight: 1.4 }}>{a.role}</p>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 26, alignItems: "center" }}>
+                  <Tag ok={registered}>ERC-8004 #{a.agentId}</Tag>
+                  <ExtLink href={`https://sepolia.app.ens.domains/${a.ens}`} mono>{a.ens}</ExtLink>
+                  <span className="text-label-3 text-w70">{a.model}</span>
+                </div>
+                {reg && (
+                  <div className="border-t border-w10" style={{ marginTop: 22, paddingTop: 18 }}>
+                    <p className="text-label-3 text-w70" style={{ marginBottom: 6 }}>ERC-8004 registration on Hedera</p>
+                    <ExtLink href={`https://hashscan.io/testnet/transaction/${reg.txHash}`} mono>{short(reg.txHash, 10)}</ExtLink>
+                    <p className="t5 text-w70" style={{ marginTop: 6 }}>
+                      {new Date(Number(reg.timestamp.split(".")[0]) * 1000).toLocaleString()} · owner {short(reg.owner, 6)}
+                    </p>
+                  </div>
+                )}
+              </Cell>
+            );
+          })}
+        </Grid>
+      </Section>
+  );
 
   return (
     <AppShell>
@@ -158,48 +195,38 @@ export default function Dashboard() {
           : <>GuardianGuard {g?.address && <ExtLink href={`https://hashscan.io/testnet/address/${g.address}`} mono>{short(g.address, 6)}</ExtLink>} enforces the limits on Hedera.</>}
       </PageIntro>
 
-      {chain === "hedera" && (<>
-      {p?.hfStatus === "danger" && (
-        <div className="t4" style={{ color: tone.bad, borderTop: `1px solid ${tone.bad}`, paddingTop: 16, marginBottom: 48 }}>
-          Liquidation risk: health factor {hf.toFixed(3)}. Calliope is drafting a rescue; anything over ${g?.policy?.withoutHumanLimit ?? 5} needs your voice and tap.
-        </div>
-      )}
-      {p?.hfStatus === "warning" && (
-        <div className="t4" style={{ color: tone.warn, borderTop: `1px solid ${tone.warn}`, paddingTop: 16, marginBottom: 48 }}>
-          Health factor below 1.3: the guardians are watching closely and will propose a repay below 1.1.
-        </div>
-      )}
+      {chain === "hedera" && (() => {
+        const loan: LoanView | null = p ? {
+          healthFactor: p.debtUSD > 0 ? p.healthFactor : 0, collateralUSD: p.collateralUSD, debtUSD: p.debtUSD,
+          ltv: 0.75, threshold: 0.8, unit: "USDC", collateralLabel: `${(p.collateralHbar ?? 0).toFixed(2)} HBAR`,
+        } : null;
+        const { stage, note } = stageOf(loan?.healthFactor ?? 0, hederaApprovals, now);
+        return (<>
+          <LoanStory loan={loan} chainLabel="Hedera" pending={hederaApprovals?.find((a) => a.status === "pending")}>
+            {p?.vault && <Pill variant="outline" href={`https://hashscan.io/testnet/contract/${p.vault}`} external>Vault {short(p.vault, 6)}</Pill>}
+            {g?.address && <Pill variant="outline" href={`https://hashscan.io/testnet/contract/${g.address}`} external>GuardianGuard {short(g.address, 6)}</Pill>}
+            <Pill variant="outline" href="/approve">Approvals →</Pill>
+          </LoanStory>
+          <GuardianLoop stage={stage} note={note} />
+        </>);
+      })()}
 
-      </>)}
 
-      <Section id="agents" index={1} eyebrow="Agents" title="The agents" meta={state?.agents ? `ERC-8004 registry ${short(state.agents.registry, 6)} · Hedera ${state.agents.hederaId} · ${state.agents.agents.length} registered` : "ERC-8004 identity registry on Hedera"}>
-        <Grid cols={2}>
-          {AGENTS.map((a) => {
-            const registered = !!state?.agents?.agents?.find((x) => x.agentId === a.agentId);
-            return (
-              <Cell key={a.name} accent={a.color}>
-                <p className="text-label-1" style={{ color: a.color, marginBottom: 22, textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 11 }}>{a.ear}</p>
-                <CardTitle>{a.name}</CardTitle>
-                <p className="t4 text-w70" style={{ marginTop: 22, lineHeight: 1.4 }}>{a.role}</p>
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 26, alignItems: "center" }}>
-                  <Tag ok={registered}>ERC-8004 #{a.agentId}</Tag>
-                  <ExtLink href={`https://sepolia.app.ens.domains/${a.ens}`} mono>{a.ens}</ExtLink>
-                  <span className="text-label-3 text-w70">{a.model}</span>
-                </div>
-              </Cell>
-            );
-          })}
-        </Grid>
-      </Section>
-
-      {chain === "tachi" ? <TachiView /> : (<>
+      {chain === "tachi" ? <TachiView agents={agentsSection} /> : (<>
+      {agentsSection}
       <Section id="position" index={2} eyebrow="Lending vault · Hedera" title="Position" meta={<>Your real loan, read live from the L+R lending vault{p?.vault && <> <ExtLink href={`https://hashscan.io/testnet/contract/${p.vault}`} mono>{short(p.vault, 6)}</ExtLink></>}. HBAR is priced by Hedera&apos;s network exchange rate (0x168). Bonzo Lend testnet can&apos;t price assets right now, so no loan can be opened there.</>}>
         <Grid cols={4}>
           <Stat label="Health factor" value={hfText} color={hfColor} sub={p?.hfStatus === "no-position" ? "No position" : p?.hfStatus} />
-          <Stat label="Collateral" value={p ? `$${p.collateralUSD.toFixed(2)}` : "—"} sub={p?.collateralHbar !== undefined ? `${p.collateralHbar.toFixed(2)} HBAR` : "HBAR"} />
+          <Stat label="Collateral" value={p ? `$${p.collateralUSD.toFixed(2)}` : "—"} sub={p?.collateralHbar !== undefined ? `${(p.collateralHbar ?? 0).toFixed(2)} HBAR` : "HBAR"} />
           <Stat label="Debt" value={p ? `$${p.debtUSD.toFixed(2)}` : "—"} sub="USDC" />
           <Stat label="Available to borrow" value={p ? `$${p.availableBorrows.toFixed(2)}` : "—"} />
         </Grid>
+        {p && p.debtUSD > 0 && (
+          <Grid cols={2} style={{ marginTop: 20 }}>
+            <HealthBar hf={p.healthFactor} />
+            <MoneyBar loan={{ healthFactor: p.healthFactor, collateralUSD: p.collateralUSD, debtUSD: p.debtUSD, ltv: 0.75, threshold: 0.8, unit: "USDC", collateralLabel: `${(p.collateralHbar ?? 0).toFixed(2)} HBAR` }} />
+          </Grid>
+        )}
       </Section>
 
       {g?.policy && (
@@ -210,6 +237,9 @@ export default function Dashboard() {
             <Stat label="Daily cap" value={`$${g.policy.dailyCap}`} />
             <Stat label="Proposals" value={String(g.proposalCount ?? 0)} />
           </Grid>
+          <div style={{ marginTop: 20 }}>
+            <LimitsLadder withoutHuman={g.policy.withoutHumanLimit} perAction={g.policy.perActionCap} dailyCap={g.policy.dailyCap} unit="USDC" />
+          </div>
         </Section>
       )}
 

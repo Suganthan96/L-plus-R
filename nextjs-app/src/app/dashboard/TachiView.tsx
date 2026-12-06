@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Section, Grid, Cell, Box, Stat, Pill, ExtLink, Tag, tone, short } from "@/components/app/ui";
+import { LoanStory, GuardianLoop, HealthBar, MoneyBar, LimitsLadder, stageOf, useApprovals, useNow, type LoanView } from "./Visuals";
 
 type TachiState = {
   ts: string;
@@ -21,9 +22,12 @@ type TachiState = {
 const BTC = "#f7931a";
 const HF_COLOR: Record<string, string> = { danger: tone.bad, warning: tone.warn, safe: tone.ok, "no-position": tone.dim, "price-stale": tone.bad };
 
-export default function TachiView() {
+/** agents: the shared agents section, placed after the status card and loop (same order as the Hedera view). */
+export default function TachiView({ agents }: { agents?: ReactNode }) {
   const [s, setS] = useState<TachiState | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const now = useNow();
+  const approvals = useApprovals("tachi");
 
   useEffect(() => {
     let alive = true;
@@ -41,17 +45,31 @@ export default function TachiView() {
 
   if (!s) {
     return (
-      <Section index={2} eyebrow="Tachi · Bitcoin signet" title="Bitcoin loan">
+      <>{agents}<Section index={2} eyebrow="Tachi · Bitcoin signet" title="Bitcoin loan">
         <p className="t5" style={{ color: err ? tone.bad : tone.dim }}>{err ? `Tachi unavailable: ${err}` : "Reading Tachi signet…"}</p>
-      </Section>
+      </Section></>
     );
   }
 
   const l = s.loan, f = s.feed, g = s.guard;
   const ex = (addr: string) => `${s.explorer}/address/${addr}`;
 
+  const loan: LoanView = {
+    healthFactor: (l.debtUSD ?? 0) > 0 ? l.healthFactor : 0, collateralUSD: l.collateralUSD ?? 0, debtUSD: l.debtUSD ?? 0,
+    ltv: 0.7, threshold: 0.8, unit: "tUSD", collateralLabel: `${l.collateralBtc ?? 0} tBTC`,
+  };
+  const { stage, note } = stageOf(loan.healthFactor, approvals, now);
+
   return (
     <>
+      <LoanStory loan={loan} chainLabel="Bitcoin (Tachi)" pending={approvals?.find((a) => a.status === "pending")}>
+        <Pill variant="outline" href={ex(s.contracts.vault)} external>BtcLoanVault {short(s.contracts.vault, 6)}</Pill>
+        <Pill variant="outline" href={ex(s.contracts.guard)} external>TachiGuard {short(s.contracts.guard, 6)}</Pill>
+        <Pill variant="outline" href="/approve">Approvals →</Pill>
+      </LoanStory>
+      <GuardianLoop stage={stage} note={note} />
+      {agents}
+
       <Section index={2} eyebrow="Tachi · Bitcoin signet" title="Bitcoin loan"
         meta={<>A real BTC-backed loan in the L+R <ExtLink href={ex(s.contracts.vault)} mono>BtcLoanVault {short(s.contracts.vault, 6)}</ExtLink> on Tachi, enforced on Bitcoin with no bridge. Contracts can&apos;t hold native BTC yet, so collateral is the tBTC token.</>}>
         <Grid cols={4}>
@@ -61,6 +79,12 @@ export default function TachiView() {
           <Stat label="BTC / USD" value={f.btcUsd !== null ? `$${f.btcUsd.toLocaleString()}` : "—"} color={BTC}
             sub={f.ageS !== null ? `${f.source ?? ""} · ${Math.round(f.ageS / 60)} min ago` : ""} />
         </Grid>
+        {loan.debtUSD > 0 && (
+          <Grid cols={2} style={{ marginTop: 20 }}>
+            <HealthBar hf={l.healthFactor} />
+            <MoneyBar loan={loan} />
+          </Grid>
+        )}
       </Section>
 
       {g.policy && (
@@ -72,11 +96,15 @@ export default function TachiView() {
             <Stat label="Daily cap" value={`$${g.policy.dailyCap}`} sub={g.spentTodayUSD !== null ? `$${g.spentTodayUSD.toFixed(2)} used today` : ""} />
             <Stat label="Rescue funds" value={g.tusdBalance !== null ? `$${g.tusdBalance.toFixed(2)}` : "—"} sub="tUSD held by the guard" />
           </Grid>
+          <div style={{ marginTop: 20 }}>
+            <LimitsLadder withoutHuman={g.policy.withoutHumanLimit} perAction={g.policy.perActionCap} dailyCap={g.policy.dailyCap}
+              spentToday={g.spentTodayUSD} guardFunds={g.tusdBalance} unit="tUSD" />
+          </div>
         </Section>
       )}
 
       <Section index={5} eyebrow="Verifiable evidence" title="Decisions on Bitcoin"
-        meta="Every action TachiGuard executes stores its decision hash on-chain; the same hash is in the HCS log and the ENS decision record."
+        meta="Every action TachiGuard executes stores its decision hash on-chain; the same hash is in the Tachi audit log and the ENS decision record."
         aside={<Pill variant="outline" href={ex(s.contracts.guard)} external>View on Tachi explorer</Pill>}>
         {g.decisions.length === 0 ? (
           <p className="t5 text-w70">No decisions executed on Tachi yet.</p>
